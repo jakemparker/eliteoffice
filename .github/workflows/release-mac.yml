@@ -143,7 +143,8 @@ jobs:
           set -euo pipefail
           APP=mac-arm64/EliteOffice.app
           codesign --verify --deep --strict "$APP"
-          codesign -dvv "$APP" 2>&1 | grep -q "Authority=$SIGN_IDENTITY"
+          codesign -dvv "$APP" > "$RUNNER_TEMP/codesign.txt" 2>&1
+          grep -q "Authority=$SIGN_IDENTITY" "$RUNNER_TEMP/codesign.txt"
           grep -q "url: $FEED_URL" "$APP/Contents/Resources/app-update.yml"
           grep -q "^version: $VERSION$" latest-mac.yml
           mkdir -p "$RUNNER_TEMP/out"
@@ -213,12 +214,17 @@ jobs:
           grep -q "$DEB" latest-linux.yml
           # the deb installs as its own package under /opt/EliteOffice, with the
           # update feed baked in and the post-install script pointed at it
-          dpkg-deb -f "$DEB" Package | grep -qx eliteoffice
-          dpkg-deb -c "$DEB" | grep -q "./opt/EliteOffice/eliteoffice$"
-          dpkg-deb -c "$DEB" | grep -q "./opt/EliteOffice/resources/app-update.yml"
+          # listings go to files first: grep -q closing a pipe early makes
+          # dpkg-deb fail with a write error under pipefail
+          dpkg-deb -f "$DEB" Package > "$RUNNER_TEMP/deb-package.txt"
+          grep -qx eliteoffice "$RUNNER_TEMP/deb-package.txt"
+          dpkg-deb -c "$DEB" > "$RUNNER_TEMP/deb-files.txt"
+          grep -q "./opt/EliteOffice/eliteoffice$" "$RUNNER_TEMP/deb-files.txt"
+          grep -q "./opt/EliteOffice/resources/app-update.yml" "$RUNNER_TEMP/deb-files.txt"
           mkdir -p "$RUNNER_TEMP/deb" && dpkg-deb -e "$DEB" "$RUNNER_TEMP/deb"
           grep -q '^app="/opt/EliteOffice"' "$RUNNER_TEMP/deb/postinst"
-          rpm -qp --queryformat '%{NAME}\n' "$RPM" | grep -qx eliteoffice
+          rpm -qp --queryformat '%{NAME}\n' "$RPM" > "$RUNNER_TEMP/rpm-name.txt"
+          grep -qx eliteoffice "$RUNNER_TEMP/rpm-name.txt"
           mkdir -p "$RUNNER_TEMP/out"
           cp "$APPIMAGE" "$DEB" "$RPM" latest-linux.yml "$RUNNER_TEMP/out/"
 
