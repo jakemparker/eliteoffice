@@ -121,19 +121,23 @@ export function antigravityTier(meta: unknown): { id: string; subscription: bool
 export function parseAntigravityModels(sessionNew: unknown): CodexModelCatalog {
   const result = asRecord(sessionNew)
   const models: string[] = []
+  const labels: Record<string, string> = {}
   let defaultModel = ''
   if (!result) return { models, defaultModel }
-  const add = (id: unknown): string => {
+  const add = (id: unknown, name?: unknown): string => {
     if (typeof id !== 'string') return ''
     const value = id.trim()
     if (!ANTIGRAVITY_MODEL_NAME.test(value)) return ''
     if (!models.includes(value)) models.push(value)
+    // EliteOffice: the display name the CLI gives, for pickers
+    const label = typeof name === 'string' ? name.trim().slice(0, 80) : ''
+    if (label && label !== value && !labels[value]) labels[value] = label
     return value
   }
   const configOptions = Array.isArray(result.configOptions) ? result.configOptions : []
   const modelOption = asRecord(configOptions.find((entry) => asRecord(entry)?.id === 'model'))
   const options = Array.isArray(modelOption?.options) ? modelOption.options : []
-  for (const option of options) add(asRecord(option)?.value)
+  for (const option of options) add(asRecord(option)?.value, asRecord(option)?.name)
   if (models.length > 0) {
     const current = modelOption?.currentValue
     if (typeof current === 'string' && models.includes(current.trim())) {
@@ -142,13 +146,15 @@ export function parseAntigravityModels(sessionNew: unknown): CodexModelCatalog {
   } else {
     const modelsObj = asRecord(result.models)
     const available = Array.isArray(modelsObj?.availableModels) ? modelsObj.availableModels : []
-    for (const item of available) add(asRecord(item)?.modelId)
+    for (const item of available) add(asRecord(item)?.modelId, asRecord(item)?.name)
     const current = modelsObj?.currentModelId
     if (typeof current === 'string' && models.includes(current.trim())) {
       defaultModel = current.trim()
     }
   }
-  return { models, defaultModel }
+  return Object.keys(labels).length > 0
+    ? { models, defaultModel, labels }
+    : { models, defaultModel }
 }
 
 /** Picks the reject option of a permission request (never an allow one) */

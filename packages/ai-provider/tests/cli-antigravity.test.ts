@@ -127,6 +127,7 @@ describe('antigravity launch', () => {
     expect(parseAntigravityModels(SESSION_NEW)).toEqual({
       models: ['gemini-3-pro', 'gemini-3-flash'],
       defaultModel: 'gemini-3-pro',
+      labels: { 'gemini-3-pro': 'Gemini 3 Pro', 'gemini-3-flash': 'Gemini 3 Flash' },
     })
     expect(
       parseAntigravityModels({

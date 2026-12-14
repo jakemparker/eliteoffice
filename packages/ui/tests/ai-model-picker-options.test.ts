@@ -70,6 +70,57 @@ describe('CLI vendors', () => {
   })
 })
 
+describe('signed-in programs (EliteOffice)', () => {
+  const catalogs = () => ({
+    'claude-code': {
+      status: 'ready' as const,
+      models: ['opus', 'sonnet', 'claude-opus-4-8'],
+      defaultModel: 'opus',
+      labels: { opus: 'Opus 5.5 (newest)' },
+      checkedAt: 1,
+    },
+    antigravity: {
+      status: 'ready' as const,
+      models: ['gemini-4-hydrogen'],
+      defaultModel: '',
+      checkedAt: 1,
+    },
+    'grok-build': { status: 'signed-out' as const, models: [], defaultModel: '', checkedAt: 1 },
+    codex: { status: 'not-installed' as const, models: [], defaultModel: '', checkedAt: 1 },
+  })
+
+  it('lists every signed-in program with all its models, configured or not', () => {
+    const settings = { ...defaultAiSettings(), cliCatalogs: catalogs() }
+    const groups = aiModelPickerGroups(settings, false)
+    expect(groups.map((g) => g.id)).toEqual(['claude-code', 'antigravity', 'grok-build'])
+    expect(groups[0]).toMatchObject({
+      models: ['opus', 'sonnet', 'claude-opus-4-8'],
+      labels: { opus: 'Opus 5.5 (newest)' },
+    })
+    expect(groups[2]).toMatchObject({ models: [], signedOut: true })
+  })
+
+  it('keeps a typed model first and shows the CLI default when none is chosen', () => {
+    const settings = { ...defaultAiSettings(), cliCatalogs: catalogs() }
+    settings.providers['claude-code'] = { apiKey: '', model: 'claude-opus-4-6' }
+    expect(aiModelPickerGroups(settings, false)[0]!.models[0]).toBe('claude-opus-4-6')
+    settings.providers['claude-code'] = { apiKey: '', model: '' }
+    settings.provider = 'claude-code'
+    expect(aiModelPickerSelection(settings)).toEqual({ provider: 'claude-code', model: 'opus' })
+  })
+
+  it('switching between programs keeps each one usable', () => {
+    const settings = { ...defaultAiSettings(), cliCatalogs: catalogs() }
+    const gemini = withAiModelSelection(settings, {
+      provider: 'antigravity',
+      model: 'gemini-4-hydrogen',
+    })
+    const claude = withAiModelSelection(gemini, { provider: 'claude-code', model: 'sonnet' })
+    expect(aiModelPickerSelection(claude)).toEqual({ provider: 'claude-code', model: 'sonnet' })
+    expect(claude.providers.antigravity.model).toBe('gemini-4-hydrogen')
+  })
+})
+
 describe('custom endpoints', () => {
   const settings = () => ({
     ...defaultAiSettings(),

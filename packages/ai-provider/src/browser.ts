@@ -10,6 +10,9 @@ export type {
   AiProviderMeta,
   AiSettings,
   CodexModelCatalog,
+  CliModelCatalogEntry,
+  CliModelCatalogStatus,
+  CliModelCatalogs,
 } from './types'
 export {
   AI_PROVIDERS,

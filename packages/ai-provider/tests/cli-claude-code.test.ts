@@ -267,8 +267,63 @@ describe('claude code model list', () => {
       { signal: new AbortController().signal },
       fakeDeps('claude-code', fake.spawn),
     )
-    expect(catalog).toEqual({ models: ['sonnet', 'opus'], defaultModel: 'sonnet' })
+    expect(catalog).toEqual({
+      models: ['sonnet', 'opus'],
+      defaultModel: 'sonnet',
+      labels: { sonnet: 'Sonnet', opus: 'Opus' },
+    })
     expect(fake.calls[0]!.child.written).toHaveLength(1)
+  })
+
+  it('labels shortcuts with their newest model and picks the default by its exact id', () => {
+    expect(
+      claudeCodeModels({
+        models: [
+          { value: 'default', resolvedModel: 'claude-opus-5-5', displayName: 'Default' },
+          { value: 'opus', resolvedModel: 'claude-opus-5-5', displayName: 'Opus 5.5' },
+          { value: 'sonnet', resolvedModel: 'claude-sonnet-5-5', displayName: 'Sonnet 5.5' },
+          { value: 'claude-opus-4-8', resolvedModel: 'claude-opus-4-8', displayName: 'Opus 4.8' },
+        ],
+      }),
+    ).toEqual({
+      models: ['opus', 'sonnet', 'claude-opus-4-8'],
+      defaultModel: 'opus',
+      labels: {
+        opus: 'Opus 5.5 (newest)',
+        sonnet: 'Sonnet 5.5 (newest)',
+        'claude-opus-4-8': 'Opus 4.8',
+      },
+    })
+  })
+
+  it('names subscription entries by the version in their description', () => {
+    expect(
+      claudeCodeModels({
+        models: [
+          {
+            value: 'default',
+            resolvedModel: 'claude-opus-5-5',
+            displayName: 'Default (recommended)',
+          },
+          {
+            value: 'opus',
+            resolvedModel: 'claude-opus-5-5',
+            displayName: 'Opus',
+            description: 'Opus 5.5 · For complex work and everyday tasks',
+          },
+          {
+            value: 'claude-fable-5-2[1m]',
+            resolvedModel: 'claude-fable-5-2',
+            displayName: 'Fable',
+            description: 'Fable 5.2 · Most capable for your hardest tasks',
+          },
+        ],
+      }),
+    ).toEqual({
+      models: ['opus', 'claude-fable-5-2[1m]'],
+      defaultModel: 'opus',
+      labels: { opus: 'Opus 5.5 (newest)', 'claude-fable-5-2[1m]': 'Fable 5.2 (1M context)' },
+    })
   })
 
   it('ignores entries that could not go on the command line', () => {

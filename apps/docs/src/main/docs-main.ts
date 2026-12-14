@@ -128,6 +128,7 @@ import {
   streamForProvider,
   type AiChatRequest,
   type AiSettings,
+  type CodexModelCatalog,
   type AiStreamChunk,
   type AiStreamRequest,
   type GenSparkAccountStatus,
@@ -136,6 +137,7 @@ import {
 import { listCodexModels, shutdownCodexAppServers } from '@genoffice/ai-provider/codex-app-server'
 // EliteOffice: subscription CLI providers (Claude Code, Antigravity, Grok Build)
 import { listCliSubscriptionModels, providerUsesCliLogin } from '@genoffice/ai-provider'
+import { CliModelCatalog, isCatalogProvider } from './cli-model-catalog'
 import { startAiTrace } from '@genoffice/ai-provider/trace'
 import { listCustomModelsForIpc } from '@genoffice/ai-provider/custom-models'
 import {
@@ -8119,11 +8121,58 @@ const SETTINGS_PATH = () => userDataPath('ai-settings.json')
 
 const activeAiStreams = new Map<string, AbortController>()
 
+// EliteOffice: what each subscription CLI and Codex last said it can run, for
+// the model picker in every app; cached beside the settings, never inside them
+const CLI_CATALOG_PATH = () => userDataPath('ai-cli-models.json')
+let cliCatalog: CliModelCatalog | undefined
+function cliModelCatalog(): CliModelCatalog {
+  cliCatalog ??= new CliModelCatalog({
+    list: (provider, cliPath) =>
+      provider === 'codex'
+        ? listCodexModels(cliPath)
+        : listCliSubscriptionModels(provider, cliPath),
+    cliPathOf: (settings, provider) => sanitizeCliPath(settings.providers?.[provider]?.cliPath),
+    load: () => readJson<unknown>(CLI_CATALOG_PATH(), {}),
+    save: (catalogs) => writeJsonAtomic(CLI_CATALOG_PATH(), catalogs, 0o600),
+    onChange: () => broadcastAiSettingsChanged(),
+  })
+  return cliCatalog
+}
+
+/** the stored settings, healed and resolved, without the picker catalogs */
+function readStoredAiSettings(): AiSettings {
+  const stored = readJson<Partial<AiSettings> & LegacyAiSettings>(SETTINGS_PATH(), {})
+  return resolveAiSettings(stored, defaultAiSettings())
+}
+
 /** every renderer (tabs, home) re-reads ai-settings.json — the composer chip and
  *  the settings page edit the same file from different windows */
 function broadcastAiSettingsChanged(): void {
   for (const wc of webContents.getAllWebContents())
     if (!wc.isDestroyed()) wc.send('ai:settings-changed')
+}
+
+/**
+ * EliteOffice: a settings-page probe also refreshes the pickers' catalog when
+ * it asked the same program the pickers use (the stored path, or none).
+ */
+async function probeForCatalog(
+  provider: unknown,
+  cliPath: string | undefined,
+  list: (cliPath: string | undefined) => Promise<CodexModelCatalog>,
+): Promise<CodexModelCatalog> {
+  const sameProgram =
+    isCatalogProvider(provider) &&
+    (cliPath ?? '') ===
+      (sanitizeCliPath(readStoredAiSettings().providers?.[provider]?.cliPath) ?? '')
+  try {
+    const catalog = await list(cliPath)
+    if (sameProgram) cliModelCatalog().record(provider, catalog)
+    return catalog
+  } catch (error) {
+    if (sameProgram) cliModelCatalog().recordError(provider, error)
+    throw error
+  }
 }
 
 /**
@@ -8150,8 +8199,23 @@ export function registerAiIpc(): void {
     const settings = resolveAiSettings(stored, defaultAiSettings())
     // a stored BYOK provider is honored when usable; half-filled configs fall back to genspark
     settings.provider = activeProvider(settings)
+    // EliteOffice: every signed-in program's models for the pickers; stale
+    // answers are asked again in the background and announced when they change
+    const catalog = cliModelCatalog()
+    settings.cliCatalogs = catalog.snapshot()
+    catalog.refreshStale(settings)
     return settings
   })
+
+  // EliteOffice: fill the model lists shortly after launch, off the startup path
+  const warmCatalog = setTimeout(() => {
+    try {
+      cliModelCatalog().refreshStale(readStoredAiSettings())
+    } catch (error) {
+      console.warn('[ai] model catalog warm-up failed', error)
+    }
+  }, 5_000)
+  warmCatalog.unref?.()
 
   // Genspark account (gsk login state): auth source for AI features; the frontend uses it to prompt login when logged out
   ipcMain.handle(
@@ -8187,13 +8251,15 @@ export function registerAiIpc(): void {
   ipcMain.handle('ai:codex-models', async (_event, cliPath: unknown) => {
     // the probe spawns the path directly, so it gets the same metacharacter and
     // existence check as the stored setting (anything else: auto-detect)
-    return listCodexModels(sanitizeCliPath(cliPath))
+    return probeForCatalog('codex', sanitizeCliPath(cliPath), listCodexModels)
   })
 
   // EliteOffice: the same probe for the subscription CLIs; the provider id is
   // checked against the fixed list and the path gets the same sanitizing
   ipcMain.handle('ai:cli-models', async (_event, provider: unknown, cliPath: unknown) =>
-    listCliSubscriptionModels(provider, sanitizeCliPath(cliPath)),
+    probeForCatalog(provider, sanitizeCliPath(cliPath), (path) =>
+      listCliSubscriptionModels(provider, path),
+    ),
   )
 
   ipcMain.handle('ai:custom-models', (_event, input: unknown) => listCustomModelsForIpc(input))
