@@ -4,12 +4,12 @@ EliteOffice is a personal fork of [GenOffice](https://github.com/genspark-ai/gen
 everything upstream ships and adds one thing: running the AI on your own **subscriptions** through the
 official command-line programs you already have signed in, instead of API keys.
 
-| Provider in Settings | Program it runs | Sign in with |
-|---|---|---|
-| Codex CLI (upstream) | `codex` | ChatGPT plan |
-| Claude Code | `claude` | Claude Pro / Max plan |
-| Gemini (Antigravity) | Antigravity | Google account |
-| Grok Build | `grok` | SuperGrok / X Premium+ |
+| Provider in Settings | Program it runs | Sign in with           |
+| -------------------- | --------------- | ---------------------- |
+| Codex CLI (upstream) | `codex`         | ChatGPT plan           |
+| Claude Code          | `claude`        | Claude Pro / Max plan  |
+| Gemini (Antigravity) | Antigravity     | Google account         |
+| Grok Build           | `grok`          | SuperGrok / X Premium+ |
 
 The Claude Code and Antigravity bridges are adapted from
 [IeumOffice](https://github.com/pblsketch/ieumoffice) (Apache-2.0). Grok Build is new here.

@@ -10,12 +10,7 @@ import {
 } from './meta'
 
 export type CliRunErrorKind =
-  | 'not-installed'
-  | 'signed-out'
-  | 'needs-update'
-  | 'rate-limit'
-  | 'unsafe-tools'
-  | 'failed'
+  'not-installed' | 'signed-out' | 'needs-update' | 'rate-limit' | 'unsafe-tools' | 'failed'
 
 export class CliRunError extends Error {
   constructor(

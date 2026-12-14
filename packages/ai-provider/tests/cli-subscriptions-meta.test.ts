@@ -4,10 +4,7 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import type { AgentToolDef } from '@genoffice/agent-core'
 import { sanitizeAiSettings } from '../src/ai-settings-guard'
-import {
-  CLI_SUBSCRIPTION_PROVIDER_IDS,
-  providerUsesCliLogin,
-} from '../src/cli-subscriptions/meta'
+import { CLI_SUBSCRIPTION_PROVIDER_IDS, providerUsesCliLogin } from '../src/cli-subscriptions/meta'
 import { cliChildEnv } from '../src/cli-subscriptions/process'
 import { locateCliProgram, resolveCliProgram } from '../src/cli-subscriptions/locate'
 import {
@@ -72,7 +69,13 @@ describe('subscription CLI providers in the catalog', () => {
 describe('child environment', () => {
   it('strips API keys so the subscription login is used', () => {
     const env = cliChildEnv({
-      base: { PATH: '/usr/bin', ANTHROPIC_API_KEY: 'k', XAI_API_KEY: 'x', GEMINI_API_KEY: 'g', HOME: '/h' },
+      base: {
+        PATH: '/usr/bin',
+        ANTHROPIC_API_KEY: 'k',
+        XAI_API_KEY: 'x',
+        GEMINI_API_KEY: 'g',
+        HOME: '/h',
+      },
       platform: 'linux',
       command: '/opt/cli/bin/grok',
       extra: { GROK_MEMORY: '0' },
@@ -110,7 +113,9 @@ describe('structured turn', () => {
   })
 
   it('parses fenced, embedded and plain answers defensively', () => {
-    expect(parseStructuredTurn('```json\n{"text":"a","toolCalls":[]}\n```', tools, 'x', 'x')).toEqual({
+    expect(
+      parseStructuredTurn('```json\n{"text":"a","toolCalls":[]}\n```', tools, 'x', 'x'),
+    ).toEqual({
       text: 'a',
       toolCalls: [],
     })
@@ -173,24 +178,28 @@ describe('locating the CLIs', () => {
     )
   })
 
-  it.runIf(isPosix)('honours a configured file or folder, and falls back when it is gone', async () => {
-    const custom = join(root, 'custom', 'agy')
-    executable(custom)
-    const env = { PATH: '', HOME: join(root, 'nohome') }
-    expect((await locateCliProgram('antigravity', { env, configuredPath: custom }))?.command).toBe(
-      custom,
-    )
-    expect(
-      (await locateCliProgram('antigravity', { env, configuredPath: join(root, 'custom') }))?.command,
-    ).toBe(custom)
-    expect(
-      await locateCliProgram('antigravity', {
-        env,
-        configuredPath: join(root, 'gone', 'agy'),
-        commonDirs: [],
-      }),
-    ).toBeNull()
-  })
+  it.runIf(isPosix)(
+    'honours a configured file or folder, and falls back when it is gone',
+    async () => {
+      const custom = join(root, 'custom', 'agy')
+      executable(custom)
+      const env = { PATH: '', HOME: join(root, 'nohome') }
+      expect(
+        (await locateCliProgram('antigravity', { env, configuredPath: custom }))?.command,
+      ).toBe(custom)
+      expect(
+        (await locateCliProgram('antigravity', { env, configuredPath: join(root, 'custom') }))
+          ?.command,
+      ).toBe(custom)
+      expect(
+        await locateCliProgram('antigravity', {
+          env,
+          configuredPath: join(root, 'gone', 'agy'),
+          commonDirs: [],
+        }),
+      ).toBeNull()
+    },
+  )
 
   it('reports a missing CLI with an install hint', async () => {
     await expect(

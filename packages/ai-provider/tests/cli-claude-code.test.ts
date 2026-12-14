@@ -82,15 +82,20 @@ describe('claude code launch args', () => {
   it('disables tools, settings, MCP and slash commands, and never uses --bare', () => {
     const args = claudeCodeCliLaunchArgs('opus', { type: 'object' })
     expect(args).not.toContain('--bare')
-    expect(args.slice(args.indexOf('--tools'), args.indexOf('--tools') + 2)).toEqual(['--tools', ''])
-    expect(args).toContain('--restricted')
-    expect(args).toContain('--strict-mcp-config')
-    expect(args.slice(args.indexOf('--setting-sources'), args.indexOf('--setting-sources') + 2)).toEqual([
-      '--setting-sources',
+    expect(args.slice(args.indexOf('--tools'), args.indexOf('--tools') + 2)).toEqual([
+      '--tools',
       '',
     ])
+    expect(args).toContain('--restricted')
+    expect(args).toContain('--strict-mcp-config')
+    expect(
+      args.slice(args.indexOf('--setting-sources'), args.indexOf('--setting-sources') + 2),
+    ).toEqual(['--setting-sources', ''])
     expect(args).toContain('--no-session-persistence')
-    expect(args.slice(args.indexOf('--model'), args.indexOf('--model') + 2)).toEqual(['--model', 'opus'])
+    expect(args.slice(args.indexOf('--model'), args.indexOf('--model') + 2)).toEqual([
+      '--model',
+      'opus',
+    ])
     expect(args.at(-2)).toBe('--json-schema')
   })
 
@@ -199,11 +204,19 @@ describe('claude code turn', () => {
 
   it('reports a CLI that cannot be found', async () => {
     const out = collector()
-    const run = streamClaudeCodeCli(config, 's', [{ role: 'user', text: 'x' }], tools, 1000, out.cb, {
-      resolveProgram: async () => {
-        throw notInstalledError('claude-code')
+    const run = streamClaudeCodeCli(
+      config,
+      's',
+      [{ role: 'user', text: 'x' }],
+      tools,
+      1000,
+      out.cb,
+      {
+        resolveProgram: async () => {
+          throw notInstalledError('claude-code')
+        },
       },
-    })
+    )
     await expect(run).rejects.toMatchObject({ kind: 'not-installed' })
     await expect(run).rejects.toThrow(/Claude Code CLI was not found/)
   })

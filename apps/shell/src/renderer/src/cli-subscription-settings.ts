@@ -4,7 +4,10 @@
  * upstream's dictionaries merge untouched; the copy is English in every
  * language for now. Codex keeps upstream's localized strings.
  */
-import { CLI_SUBSCRIPTION_LOGIN_HINTS, isCliSubscriptionProvider } from '@genoffice/ai-provider/browser'
+import {
+  CLI_SUBSCRIPTION_LOGIN_HINTS,
+  isCliSubscriptionProvider,
+} from '@genoffice/ai-provider/browser'
 
 export interface CliSubscriptionCopy {
   hint: string

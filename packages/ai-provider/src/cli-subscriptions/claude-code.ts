@@ -379,8 +379,7 @@ export function exitFailure(code: number | null, stderr: string): Error {
 /** Stand-ins for tests; none of them relaxes what a run requires of the CLI */
 export interface ClaudeCodeCliDeps {
   resolveProgram?:
-    | ((configuredPath: string | undefined) => Promise<CliSubscriptionProgram>)
-    | undefined
+    ((configuredPath: string | undefined) => Promise<CliSubscriptionProgram>) | undefined
   spawn?: CliSpawn | undefined
   baseEnv?: NodeJS.ProcessEnv | undefined
   killTree?: ((child: { readonly pid?: number | undefined }) => void) | undefined

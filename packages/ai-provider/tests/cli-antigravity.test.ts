@@ -45,7 +45,12 @@ interface ServerScript {
 /** A fake `agy acp` that answers the bridge's JSON-RPC requests */
 function scriptedAgy(child: FakeChild, script: ServerScript, seen: unknown[]): void {
   child.onInput((line) => {
-    const msg = JSON.parse(line) as { id?: number; method?: string; params?: unknown; result?: unknown }
+    const msg = JSON.parse(line) as {
+      id?: number
+      method?: string
+      params?: unknown
+      result?: unknown
+    }
     seen.push(msg)
     if (msg.method === undefined) return // a response of ours
     const reply = (result: unknown) => child.send({ jsonrpc: '2.0', id: msg.id, result })
@@ -74,7 +79,11 @@ function scriptedAgy(child: FakeChild, script: ServerScript, seen: unknown[]): v
           })
         }
         for (const update of script.updates ?? []) {
-          child.send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 'sess-1', update } })
+          child.send({
+            jsonrpc: '2.0',
+            method: 'session/update',
+            params: { sessionId: 'sess-1', update },
+          })
         }
         setImmediate(() => reply({ stopReason: script.stopReason ?? 'end_turn' }))
         return
@@ -84,7 +93,10 @@ function scriptedAgy(child: FakeChild, script: ServerScript, seen: unknown[]): v
   child.stdin.on('finish', () => child.exit(0))
 }
 
-const chunk = (text: string) => ({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } })
+const chunk = (text: string) => ({
+  sessionUpdate: 'agent_message_chunk',
+  content: { type: 'text', text },
+})
 
 describe('antigravity launch', () => {
   it('uses ACP with sandbox, no telemetry, no default customizations and an isolated gemini dir', () => {
@@ -106,7 +118,9 @@ describe('antigravity launch', () => {
         { kind: 'reject_once', optionId: 'r' },
       ]),
     ).toEqual({ outcome: 'selected', optionId: 'r' })
-    expect(rejectOption([{ kind: 'allow_always', optionId: 'a' }])).toEqual({ outcome: 'cancelled' })
+    expect(rejectOption([{ kind: 'allow_always', optionId: 'a' }])).toEqual({
+      outcome: 'cancelled',
+    })
   })
 
   it('reads models and tier from session/new', () => {
@@ -120,7 +134,9 @@ describe('antigravity launch', () => {
       }),
     ).toEqual({ models: ['a', 'b'], defaultModel: 'b' })
     expect(antigravityTier(SESSION_NEW._meta)).toEqual({ id: 'g1-pro-tier', subscription: true })
-    expect(antigravityTier({ antigravity: { tier: { id: 'gcp-standard' } } })?.subscription).toBe(false)
+    expect(antigravityTier({ antigravity: { tier: { id: 'gcp-standard' } } })?.subscription).toBe(
+      false,
+    )
   })
 })
 
@@ -193,7 +209,12 @@ describe('antigravity turn', () => {
         child,
         {
           updates: [
-            { sessionUpdate: 'tool_call', toolCallId: 't1', title: 'run_command', status: 'completed' },
+            {
+              sessionUpdate: 'tool_call',
+              toolCallId: 't1',
+              title: 'run_command',
+              status: 'completed',
+            },
           ],
         },
         [],
@@ -215,7 +236,11 @@ describe('antigravity turn', () => {
 
   it('reports a signed-out CLI with the sign-in step', async () => {
     const fake = fakeSpawn((child) =>
-      scriptedAgy(child, { sessionNewError: { code: -32000, message: 'Authentication required' } }, []),
+      scriptedAgy(
+        child,
+        { sessionNewError: { code: -32000, message: 'Authentication required' } },
+        [],
+      ),
     )
     const run = chatAntigravity(
       { apiKey: '', model: '' },
@@ -233,7 +258,10 @@ describe('antigravity turn', () => {
       scriptedAgy(
         child,
         {
-          sessionNew: { ...SESSION_NEW, _meta: { antigravity: { tier: { id: 'workspace-tier' } } } },
+          sessionNew: {
+            ...SESSION_NEW,
+            _meta: { antigravity: { tier: { id: 'workspace-tier' } } },
+          },
           updates: [chunk('hello')],
         },
         [],
@@ -281,7 +309,9 @@ describe('antigravity turn', () => {
   it('reports a missing CLI', async () => {
     const fake = fakeSpawn((child) => {
       child.pid = undefined
-      setImmediate(() => child.emit('error', Object.assign(new Error('spawn agy'), { code: 'ENOENT' })))
+      setImmediate(() =>
+        child.emit('error', Object.assign(new Error('spawn agy'), { code: 'ENOENT' })),
+      )
     })
     await expect(
       chatAntigravity(

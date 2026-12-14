@@ -66,8 +66,10 @@ export const CLI_SUBSCRIPTION_LOGIN_HINTS: Record<CliSubscriptionProviderId, str
 /** How the user installs the CLI, quoted in "not installed" errors */
 export const CLI_SUBSCRIPTION_INSTALL_HINTS: Record<CliSubscriptionProviderId, string> = {
   'claude-code': 'Install Claude Code (https://claude.com/claude-code), or set its path here.',
-  antigravity: 'Install the Antigravity CLI (`agy`, https://antigravity.google), or set its path here.',
-  'grok-build': 'Install the Grok Build CLI (`grok`, https://docs.x.ai/build/cli), or set its path here.',
+  antigravity:
+    'Install the Antigravity CLI (`agy`, https://antigravity.google), or set its path here.',
+  'grok-build':
+    'Install the Grok Build CLI (`grok`, https://docs.x.ai/build/cli), or set its path here.',
 }
 
 export function isCliSubscriptionProvider(id: unknown): id is CliSubscriptionProviderId {

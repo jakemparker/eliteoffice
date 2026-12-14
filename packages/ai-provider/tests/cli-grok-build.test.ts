@@ -47,7 +47,13 @@ describe('grok build launch args', () => {
     expect(argAfter(args, '--disallowed-tools')).toContain('Agent')
     expect(argAfter(args, '--sandbox')).toBe('strict')
     expect(argAfter(args, '--max-turns')).toBe('1')
-    for (const flag of ['--disable-web-search', '--no-subagents', '--no-plan', '--no-memory', '--no-auto-update']) {
+    for (const flag of [
+      '--disable-web-search',
+      '--no-subagents',
+      '--no-plan',
+      '--no-memory',
+      '--no-auto-update',
+    ]) {
       expect(args).toContain(flag)
     }
     expect(args).not.toContain('--yolo')
@@ -72,7 +78,10 @@ describe('grok build turn', () => {
       scriptedGrok(child, [
         { type: 'thought', data: 'thinking' },
         { type: 'text', data: 'Here you go: {"text":"Added a slide.",' },
-        { type: 'text', data: '"toolCalls":[{"name":"add_slide","inputJson":"{\\"title\\":\\"Q3\\"}"}]}' },
+        {
+          type: 'text',
+          data: '"toolCalls":[{"name":"add_slide","inputJson":"{\\"title\\":\\"Q3\\"}"}]}',
+        },
         { type: 'usage', usage: { input_tokens: 5, output_tokens: 7 } },
         { type: 'end', stopReason: 'end_turn', sessionId: 's' },
       ])
@@ -125,7 +134,12 @@ describe('grok build turn', () => {
     const fake = fakeSpawn((child) =>
       scriptedGrok(
         child,
-        [{ type: 'error', message: "Couldn't start session: Run `grok login` first, or set XAI_API_KEY." }],
+        [
+          {
+            type: 'error',
+            message: "Couldn't start session: Run `grok login` first, or set XAI_API_KEY.",
+          },
+        ],
         1,
       ),
     )
@@ -160,7 +174,10 @@ describe('grok build turn', () => {
 
   it('answers a plain chat', async () => {
     const fake = fakeSpawn((child) =>
-      scriptedGrok(child, [{ type: 'text', data: 'OK' }, { type: 'end', stopReason: 'end_turn' }]),
+      scriptedGrok(child, [
+        { type: 'text', data: 'OK' },
+        { type: 'end', stopReason: 'end_turn' },
+      ]),
     )
     await expect(
       chatGrokBuild(
@@ -176,7 +193,9 @@ describe('grok build turn', () => {
   it('reports a missing CLI', async () => {
     const fake = fakeSpawn((child) => {
       child.pid = undefined
-      setImmediate(() => child.emit('error', Object.assign(new Error('spawn grok'), { code: 'ENOENT' })))
+      setImmediate(() =>
+        child.emit('error', Object.assign(new Error('spawn grok'), { code: 'ENOENT' })),
+      )
     })
     const run = chatGrokBuild(
       { apiKey: '', model: '' },
@@ -207,7 +226,9 @@ describe('grok build model list', () => {
 
   it('parses JSON output', () => {
     expect(
-      parseGrokModels(JSON.stringify({ models: [{ id: 'grok-4.6', default: true }, { id: 'grok-5' }] })),
+      parseGrokModels(
+        JSON.stringify({ models: [{ id: 'grok-4.6', default: true }, { id: 'grok-5' }] }),
+      ),
     ).toEqual({ models: ['grok-4.6', 'grok-5'], defaultModel: 'grok-4.6' })
   })
 

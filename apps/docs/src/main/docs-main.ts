@@ -8459,7 +8459,8 @@ export function registerAiIpc(): void {
         error: provider === 'genspark' ? tm('errGskNotLoggedIn') : tm('errNoApiKey', { provider }),
       }
     }
-    if (!providerUsesCliLogin(provider) && !config.model) return { ok: false, error: tm('errNoModel') }
+    if (!providerUsesCliLogin(provider) && !config.model)
+      return { ok: false, error: tm('errNoModel') }
     try {
       const result = await chatForProvider(provider, config, system, user)
       // the one-shot path reports HTTP failures as ok:false with the raw body —

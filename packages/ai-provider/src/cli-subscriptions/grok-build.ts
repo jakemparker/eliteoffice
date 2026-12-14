@@ -131,7 +131,8 @@ export function grokBuildLaunchArgs(model: string, promptFile: string, cwd: stri
 
 // ── Failures ──
 
-const UNKNOWN_OPTION = /unexpected argument|unknown option|unrecognized option|unknown argument|invalid value/i
+const UNKNOWN_OPTION =
+  /unexpected argument|unknown option|unrecognized option|unknown argument|invalid value/i
 const SIGNED_OUT_TEXT =
   /grok login|not (?:logged|signed) in|authentication failed|unauthori[sz]ed|\b401\b|XAI_API_KEY|no (?:credentials|auth)/i
 const RATE_LIMIT_TEXT = /rate.?limit|quota|usage limit|\b429\b|too many requests/i
@@ -170,8 +171,7 @@ function grokUsage(usage: unknown): AiTokenUsage | null {
 
 export interface GrokBuildDeps {
   resolveProgram?:
-    | ((configuredPath: string | undefined) => Promise<CliSubscriptionProgram>)
-    | undefined
+    ((configuredPath: string | undefined) => Promise<CliSubscriptionProgram>) | undefined
   spawn?: CliSpawn | undefined
   baseEnv?: NodeJS.ProcessEnv | undefined
   killTree?: ((child: { readonly pid?: number | undefined }) => void) | undefined

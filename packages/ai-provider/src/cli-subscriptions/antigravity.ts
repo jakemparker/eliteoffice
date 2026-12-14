@@ -319,8 +319,7 @@ function attachAcpClient(
 
 export interface AntigravityDeps {
   resolveProgram?:
-    | ((configuredPath: string | undefined) => Promise<CliSubscriptionProgram>)
-    | undefined
+    ((configuredPath: string | undefined) => Promise<CliSubscriptionProgram>) | undefined
   spawn?: CliSpawn | undefined
   baseEnv?: NodeJS.ProcessEnv | undefined
   killTree?: ((child: { readonly pid?: number | undefined }) => void) | undefined
