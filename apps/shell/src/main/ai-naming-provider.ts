@@ -13,6 +13,7 @@
  * credential reference resolved from the environment.
  */
 import type { AiProviderConfig, AiProviderId } from '@genoffice/ai-provider'
+import { providerUsesCliLogin } from '@genoffice/ai-provider' // EliteOffice: subscription CLIs
 import {
   activeProvider,
   defaultAiSettings,
@@ -51,7 +52,7 @@ export function resolveNamingProvider(stored: unknown, gskKey: string): NamingPr
   // a custom endpoint may name an environment variable instead of storing a key
   config = resolveProfileCredential(config)
   // codex drives its own executable and needs neither a key nor a model id
-  if (provider !== 'codex' && !config.apiKey?.trim()) return null
-  if (provider !== 'codex' && !config.model?.trim()) return null
+  if (!providerUsesCliLogin(provider) && !config.apiKey?.trim()) return null
+  if (!providerUsesCliLogin(provider) && !config.model?.trim()) return null
   return { provider, config }
 }

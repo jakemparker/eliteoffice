@@ -134,6 +134,8 @@ import {
   type LegacyAiSettings,
 } from '@genoffice/ai-provider'
 import { listCodexModels, shutdownCodexAppServers } from '@genoffice/ai-provider/codex-app-server'
+// EliteOffice: subscription CLI providers (Claude Code, Antigravity, Grok Build)
+import { listCliSubscriptionModels, providerUsesCliLogin } from '@genoffice/ai-provider'
 import { startAiTrace } from '@genoffice/ai-provider/trace'
 import { listCustomModelsForIpc } from '@genoffice/ai-provider/custom-models'
 import {
@@ -8188,6 +8190,12 @@ export function registerAiIpc(): void {
     return listCodexModels(sanitizeCliPath(cliPath))
   })
 
+  // EliteOffice: the same probe for the subscription CLIs; the provider id is
+  // checked against the fixed list and the path gets the same sanitizing
+  ipcMain.handle('ai:cli-models', async (_event, provider: unknown, cliPath: unknown) =>
+    listCliSubscriptionModels(provider, sanitizeCliPath(cliPath)),
+  )
+
   ipcMain.handle('ai:custom-models', (_event, input: unknown) => listCustomModelsForIpc(input))
 
   ipcMain.handle('ai:stream', async (event, request: AiStreamRequest) => {
@@ -8220,7 +8228,7 @@ export function registerAiIpc(): void {
     const send = (chunk: AiStreamChunk) => {
       if (!event.sender.isDestroyed()) event.sender.send('ai:stream-chunk', chunk)
     }
-    if (!config || (provider !== 'codex' && !config.apiKey)) {
+    if (!config || (!providerUsesCliLogin(provider) && !config.apiKey)) {
       send({
         requestId,
         type: 'error',
@@ -8228,7 +8236,7 @@ export function registerAiIpc(): void {
       })
       return
     }
-    if (provider !== 'codex' && !config.model) {
+    if (!providerUsesCliLogin(provider) && !config.model) {
       send({ requestId, type: 'error', error: tm('errNoModel') })
       return
     }
@@ -8445,13 +8453,13 @@ export function registerAiIpc(): void {
     }
     // a custom endpoint may name an environment variable instead of storing a key
     config = config ? resolveProfileCredential(config) : config
-    if (!config || (provider !== 'codex' && !config.apiKey)) {
+    if (!config || (!providerUsesCliLogin(provider) && !config.apiKey)) {
       return {
         ok: false,
         error: provider === 'genspark' ? tm('errGskNotLoggedIn') : tm('errNoApiKey', { provider }),
       }
     }
-    if (provider !== 'codex' && !config.model) return { ok: false, error: tm('errNoModel') }
+    if (!providerUsesCliLogin(provider) && !config.model) return { ok: false, error: tm('errNoModel') }
     try {
       const result = await chatForProvider(provider, config, system, user)
       // the one-shot path reports HTTP failures as ok:false with the raw body —

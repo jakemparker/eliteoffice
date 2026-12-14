@@ -332,6 +332,16 @@ const LOGOS: Record<AiProviderId, ReactNode> = {
       <circle cx="16" cy="17.5" r="2" />
     </svg>
   ),
+  // EliteOffice: the subscription CLIs show their vendor's mark
+  get 'claude-code'() {
+    return LOGOS.anthropic
+  },
+  get antigravity() {
+    return LOGOS.gemini
+  },
+  get 'grok-build'() {
+    return LOGOS.xai
+  },
 }
 
 /** Inline brand mark sized by the surrounding container (default `.gs-provider-logo`). */

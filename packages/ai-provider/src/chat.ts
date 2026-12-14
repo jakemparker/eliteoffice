@@ -4,6 +4,7 @@ import { chatOpenAiCompatible } from './protocols/openai-compatible'
 import { chatOpenAiResponses } from './protocols/openai-responses'
 import { ResponseBodyTooLargeError } from './protocols/shared'
 import { chatCodexAppServer } from './codex-app-server'
+import { chatCliSubscription } from './cli-subscriptions'
 import { getProviderAdapter, type ResolvedEndpoint } from './registry'
 import {
   anthropicThinkingFields,
@@ -40,6 +41,8 @@ export async function chatForProvider(
     switch (endpoint.protocol) {
       case 'codex-app-server':
         return chatCodexAppServer(config, system, user, wd.signal)
+      case 'cli-subscription':
+        return chatCliSubscription(provider, config, system, user, wd.signal)
       case 'anthropic':
         return chatAnthropic(wd, config, system, user, endpoint.baseUrl, {
           headers: endpoint.headers,

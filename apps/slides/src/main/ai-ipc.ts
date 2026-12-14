@@ -37,6 +37,7 @@ import {
   type LegacyAiSettings,
 } from '@genoffice/ai-provider'
 import { shutdownCodexAppServers } from '@genoffice/ai-provider/codex-app-server'
+import { providerUsesCliLogin } from '@genoffice/ai-provider' // EliteOffice: subscription CLIs
 import { startAiTrace } from '@genoffice/ai-provider/trace'
 import {
   abortOnDestroyed,
@@ -204,7 +205,7 @@ export function registerAiIpc(): void {
     const send = (chunk: AiStreamChunk) => {
       if (!event.sender.isDestroyed()) event.sender.send('ai:stream-chunk', chunk)
     }
-    if (!config || (provider !== 'codex' && !config.apiKey)) {
+    if (!config || (!providerUsesCliLogin(provider) && !config.apiKey)) {
       send({
         requestId,
         type: 'error',
@@ -212,7 +213,7 @@ export function registerAiIpc(): void {
       })
       return
     }
-    if (provider !== 'codex' && !config.model) {
+    if (!providerUsesCliLogin(provider) && !config.model) {
       send({ requestId, type: 'error', error: tm('errNoModel') })
       return
     }
