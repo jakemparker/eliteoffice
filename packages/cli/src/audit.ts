@@ -1,6 +1,7 @@
 import { appendFileSync, mkdirSync, renameSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { brandHomeDirName } from '@genoffice/electron-utils/brand' // EliteOffice: own state folder
 
 /**
  * One JSON line per executed command, so the person who let an agent loose
@@ -24,7 +25,7 @@ export function auditLogPath(env: NodeJS.ProcessEnv): string | null {
   const raw = env.GENOFFICE_AUDIT_LOG?.trim()
   if (raw?.toLowerCase() === 'off') return null
   if (raw) return raw
-  return join(env.GENOFFICE_AUTH_DIR || join(homedir(), '.genoffice'), 'cli-audit.jsonl')
+  return join(env.GENOFFICE_AUTH_DIR || join(homedir(), brandHomeDirName()), 'cli-audit.jsonl')
 }
 
 export function appendAudit(env: NodeJS.ProcessEnv, record: AuditRecord): void {

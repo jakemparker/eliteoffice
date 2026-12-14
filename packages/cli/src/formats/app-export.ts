@@ -2,6 +2,7 @@ import { spawn as nodeSpawn, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { appLaunch } from '../resources'
 import { CliError, EXIT } from '../result'
+import { brandText } from '@genoffice/electron-utils/brand' // EliteOffice
 
 /**
  * Conversions that need an app renderer (Word, Excel and PowerPoint layout,
@@ -55,7 +56,7 @@ export async function exportViaApp(
   ]
   const childEnv = { ...env }
   delete childEnv.ELECTRON_RUN_AS_NODE
-  opts.log?.(`starting GenOffice for ${target} export`)
+  opts.log?.(brandText(`starting GenOffice for ${target} export`))
   const spawn = opts.spawn ?? nodeSpawn
   const child = spawn(launch.command, args, { env: childEnv, stdio: ['ignore', 'pipe', 'pipe'] })
   const { code, signal, stdout, stderr, timedOut } = await waitFor(

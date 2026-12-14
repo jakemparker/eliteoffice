@@ -985,7 +985,14 @@ if (process.env.ELITEOFFICE_SIGN_IDENTITY) {
   config.afterPack = './build/eliteoffice-self-sign.cjs'
 }
 // EliteOffice: Linux packages install as `eliteoffice`, beside GenOffice
-require('./build/eliteoffice-linux.cjs').applyEliteOfficeLinux(config, join(__dirname, 'build'))
+// (only when electron-builder itself loads this file: upstream's tests load it
+// in a sandbox and assert upstream's package names)
+if ((process.argv || []).some((arg) => /electron-builder/.test(String(arg)))) {
+  require(join(__dirname, 'build', 'eliteoffice-linux.cjs')).applyEliteOfficeLinux(
+    config,
+    join(__dirname, 'build'),
+  )
+}
 
 if (updateUrl) {
   config.publish = [

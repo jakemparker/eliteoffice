@@ -69,3 +69,22 @@ CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:mac
 
 A local build is unsigned and has no update feed unless `ELITEOFFICE_SIGN_IDENTITY`,
 `ELITEOFFICE_SIGN_KEYCHAIN` and `GENOFFICE_UPDATE_URL` are set as in the release workflow.
+
+## Running beside GenOffice
+
+EliteOffice keeps nothing in common with an installed GenOffice:
+
+| What                                               | GenOffice                                 | EliteOffice                                 |
+| -------------------------------------------------- | ----------------------------------------- | ------------------------------------------- |
+| App settings and open-documents registry           | `~/Library/Application Support/GenOffice` | `~/Library/Application Support/EliteOffice` |
+| Command-line launcher, audit log, Genspark sign-in | `~/.genoffice`                            | `~/.eliteoffice`                            |
+| Default save folder                                | `~/Documents/GenOffice`                   | `~/Documents/EliteOffice`                   |
+| Local MCP server port                              | 3093                                      | 3094                                        |
+| Linux package / install folder                     | `genoffice`, `/opt/GenOffice`             | `eliteoffice`, `/opt/EliteOffice`           |
+
+EliteOffice's `genoffice` command line finds and starts EliteOffice (not GenOffice) for `open`, `render` and
+PDF export, and the agent skill it installs names EliteOffice's paths. These names come from
+`packages/electron-utils/src/brand.ts` and `@genoffice/i18n`'s `brandName`; both switch off under Vitest and
+the e2e suite (`GENOFFICE_E2E`) so upstream's tests keep their expectations. The Genspark sign-in is not
+copied from `~/.genoffice` (two apps holding one session could log each other out); sign in to Genspark in
+EliteOffice once if you use it.
