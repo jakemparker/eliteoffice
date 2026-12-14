@@ -141,7 +141,6 @@ import {
 import { startControlServer, type ControlServer } from './control-server'
 import { controlHandler } from './control-handlers'
 import { installCliLinkBestEffort } from './cli-link'
-import { carryOverGenofficeSignIn } from './eliteoffice-migrate' // EliteOffice
 import { createDefaultAppService, execFileRunner } from './default-app'
 import { registerIntegrationsIpc } from './integrations-ipc'
 import { makeUserCliRunner, registerUserSkillsIpc } from './user-cli'
@@ -7893,8 +7892,6 @@ async function runHeadlessExportEntry(
   // every teardown this run owns has already happened.
   app.exit(headlessExitCode(outcome))
 }
-
-carryOverGenofficeSignIn() // EliteOffice: keep the Genspark sign-in from ~/.genoffice
 
 app.whenReady().then(async () => {
   configureWhiteboard({

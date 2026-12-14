@@ -356,6 +356,10 @@ export function readInstallState(
   if (sha256(text) !== ours.sha256)
     return { status: 'modified', path, installedVersion, older: cmp < 0 }
   if (cmp < 0) return { status: 'outdated', path, installedVersion, older: true }
+  // EliteOffice: same version, different bundled text (EliteOffice's branded
+  // skill over one written before the branding) still needs the update
+  if (sha256(text) !== bundled.sha256)
+    return { status: 'outdated', path, installedVersion, older: true }
   return { status: 'installed', path, installedVersion }
 }
 

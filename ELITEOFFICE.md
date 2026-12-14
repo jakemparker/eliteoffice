@@ -85,6 +85,6 @@ EliteOffice keeps nothing in common with an installed GenOffice:
 EliteOffice's `genoffice` command line finds and starts EliteOffice (not GenOffice) for `open`, `render` and
 PDF export, and the agent skill it installs names EliteOffice's paths. These names come from
 `packages/electron-utils/src/brand.ts` and `@genoffice/i18n`'s `brandName`; both switch off under Vitest and
-the e2e suite (`GENOFFICE_E2E`) so upstream's tests keep their expectations. The first start after this
-change copies an existing `~/.genoffice/auth.json` into `~/.eliteoffice` so the Genspark sign-in carries
-over.
+the e2e suite (`GENOFFICE_E2E`) so upstream's tests keep their expectations. The Genspark sign-in is not
+copied from `~/.genoffice` (two apps holding one session could log each other out); sign in to Genspark in
+EliteOffice once if you use it.
