@@ -1,6 +1,6 @@
 # EliteOffice
 
-**An AI office suite for the Mac that runs its AI on the subscriptions you already pay for.**
+**An AI office suite for Mac and Linux that runs its AI on the subscriptions you already pay for.**
 
 EliteOffice is a personal fork of [GenOffice](https://github.com/genspark-ai/genoffice), the open-source AI
 office suite (Docs, Sheets, Slides, PDF, Markdown, HTML and Whiteboard, each with a built-in AI agent).
@@ -10,19 +10,32 @@ Antigravity (Gemini) and Grok Build** — instead of an API key.
 
 ## ⬇ Download
 
-**[Get the latest EliteOffice release](https://github.com/jakemparker/eliteoffice/releases/latest)** —
-download `EliteOffice-<version>-arm64.dmg`.
+**[Get the latest EliteOffice release](https://github.com/jakemparker/eliteoffice/releases/latest)**, then
+pick the file for your computer:
 
-- For **Apple Silicon Macs** (M1 or newer, macOS 11+). There are no Windows, Linux or Intel builds.
-- The `.zip` and `latest-mac.yml` files on each release are for the built-in updater; you don't need them.
+| Computer                             | File                               |
+| ------------------------------------ | ---------------------------------- |
+| Mac with Apple Silicon (M1 or newer) | `EliteOffice-<version>-arm64.dmg`  |
+| Linux, Debian / Ubuntu (x64)         | `eliteoffice_<version>_amd64.deb`  |
+| Linux, Fedora / RHEL / openSUSE      | `eliteoffice-<version>.x86_64.rpm` |
+| Linux, any other distro (x64)        | `EliteOffice-<version>.AppImage`   |
 
-**First install:** open the dmg, drag EliteOffice into Applications, then right-click it and choose
-**Open**. On newer macOS you may instead need **System Settings → Privacy & Security → Open Anyway**.
-macOS asks once because EliteOffice is signed with its own self-signed certificate, not an Apple Developer
-ID.
+There are no Windows or Intel Mac builds. The `.zip` and `latest-*.yml` files on each release are for the
+built-in updater; you don't need them.
 
-**Updates are automatic.** EliteOffice checks for a new release when it starts and every 4 hours, shows
-an update card, downloads the new version and restarts into it.
+**First install on a Mac:** open the dmg, drag EliteOffice into Applications, then right-click it and
+choose **Open**. On newer macOS you may instead need **System Settings → Privacy & Security → Open
+Anyway**. macOS asks once because EliteOffice is signed with its own self-signed certificate, not an Apple
+Developer ID.
+
+**First install on Linux:** `sudo apt install ./eliteoffice_<version>_amd64.deb`, or
+`sudo dnf install ./eliteoffice-<version>.x86_64.rpm`, or make the AppImage executable
+(`chmod +x`) and run it. The deb and rpm install as `eliteoffice` under `/opt/EliteOffice`, so
+they sit beside an installed GenOffice.
+
+**Updates are automatic** on the Mac, the deb and the AppImage: EliteOffice checks for a new release when
+it starts and every 4 hours, shows an update card, downloads the new version and restarts into it (the deb
+asks for your password to install). The rpm is upgraded by installing the next release.
 
 ## AI with your own subscriptions
 
@@ -48,8 +61,8 @@ others) are still available.
 |                     | GenOffice                              | EliteOffice                                              |
 | ------------------- | -------------------------------------- | -------------------------------------------------------- |
 | AI subscriptions    | Codex CLI                              | Codex CLI, Claude Code, Antigravity (Gemini), Grok Build |
-| Platforms           | macOS, Windows, Linux                  | Apple Silicon Macs only                                  |
-| Signing             | Apple Developer ID                     | Self-signed certificate                                  |
+| Platforms           | macOS, Windows, Linux                  | Apple Silicon Macs and x64 Linux                         |
+| Signing             | Apple Developer ID                     | Self-signed certificate (Mac); Linux packages unsigned   |
 | Updates             | Genspark's update feed                 | This repository's Releases                               |
 | Usage analytics     | Anonymous analytics in official builds | None: release builds carry no analytics credentials      |
 | Downloadable fonts  | Curated font catalog                   | Not included (local font files still work)               |

@@ -11,17 +11,30 @@ const FORK_REPO = 'jakemparker/eliteoffice'
 
 const INSTALL_TOPIC = `# Installing EliteOffice
 
-EliteOffice is published on the [Releases page](https://github.com/${FORK_REPO}/releases/latest) of its GitHub repository. Each release is built from \`main\` for **Apple Silicon Macs** (M1 or newer, macOS 11+). There are no Windows, Linux or Intel Mac builds.
+EliteOffice is published on the [Releases page](https://github.com/${FORK_REPO}/releases/latest) of its GitHub repository. Each release is built from \`main\` for **Apple Silicon Macs** (M1 or newer, macOS 11+) and **x64 Linux** (glibc 2.34+). There are no Windows or Intel Mac builds.
 
-## First install
+## Pick the file for your computer
 
-1. Download \`EliteOffice-<version>-arm64.dmg\` from the latest release (the \`.zip\` and \`latest-mac.yml\` files are for the updater).
-2. Open the \`.dmg\` and drag **EliteOffice** into Applications.
-3. The first time, right-click EliteOffice in Applications and choose **Open**. On newer macOS you may instead need **System Settings ▸ Privacy & Security ▸ Open Anyway**. EliteOffice is signed with its own self-signed certificate rather than an Apple Developer ID, so macOS asks once.
+| Computer | File |
+| --- | --- |
+| Mac with Apple Silicon | \`EliteOffice-<version>-arm64.dmg\` |
+| Linux, Debian / Ubuntu | \`eliteoffice_<version>_amd64.deb\` |
+| Linux, Fedora / RHEL / openSUSE | \`eliteoffice-<version>.x86_64.rpm\` |
+| Linux, any other distro | \`EliteOffice-<version>.AppImage\` |
+
+The \`.zip\` and \`latest-*.yml\` files are for the updater.
+
+## On macOS
+
+Open the \`.dmg\` and drag **EliteOffice** into Applications. The first time, right-click EliteOffice in Applications and choose **Open**. On newer macOS you may instead need **System Settings ▸ Privacy & Security ▸ Open Anyway**. EliteOffice is signed with its own self-signed certificate rather than an Apple Developer ID, so macOS asks once.
+
+## On Linux
+
+\`sudo apt install ./eliteoffice_<version>_amd64.deb\` or \`sudo dnf install ./eliteoffice-<version>.x86_64.rpm\`, or make the AppImage executable (\`chmod +x\`) and run it. The deb and rpm install as \`eliteoffice\` under \`/opt/EliteOffice\`, beside any GenOffice install.
 
 ## Updates
 
-EliteOffice checks its Releases page when it starts and every four hours. When a newer build is out it shows the update card: **Update Now** downloads it and the app restarts into the new version. Releases follow GenOffice: new GenOffice features are merged in, then published as a new EliteOffice build.
+EliteOffice checks its Releases page when it starts and every four hours. When a newer build is out it shows the update card: **Update Now** downloads it and the app restarts into the new version. The deb asks for your password to install; the rpm is upgraded by installing the next release. Releases follow GenOffice: new GenOffice features are merged in, then published as a new EliteOffice build.
 
 ## AI with your own subscriptions
 
