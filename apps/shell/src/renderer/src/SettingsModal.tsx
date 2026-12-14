@@ -382,20 +382,23 @@ function AiModelPane({ t }: { t: TFunc }) {
   // EliteOffice: the same live list for the subscription CLIs; a failure keeps
   // the CLI's own message (missing, signed out) to show under the path field
   const [cliModelsError, setCliModelsError] = useState<string | null>(null)
+  const cliModelsSeqRef = useRef(0)
   const refreshCliModels = useCallback(
     async (id: string, cliPath = '', selectedModel = '') => {
       if (id === 'codex') return refreshCodexModels(cliPath, selectedModel)
       if (!cliSubscriptionCopy(id) || !window.aiOffice.getCliModels) return
+      // only the newest probe may set the shared error line
+      const seq = ++cliModelsSeqRef.current
       try {
         const live = await window.aiOffice.getCliModels(id, cliPath)
-        setCliModelsError(null)
+        if (seq === cliModelsSeqRef.current) setCliModelsError(null)
         const models =
           selectedModel && !live.models.includes(selectedModel)
             ? [selectedModel, ...live.models]
             : live.models
         setCatalog(foldModels(id, models, live.defaultModel))
       } catch (error) {
-        setCliModelsError(cliModelsErrorText(error))
+        if (seq === cliModelsSeqRef.current) setCliModelsError(cliModelsErrorText(error))
       }
     },
     [refreshCodexModels],

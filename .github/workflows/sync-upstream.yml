@@ -87,9 +87,13 @@ jobs:
             echo "::error::Push refused. If upstream changed .github/workflows files, add the SYNC_TOKEN secret (see the top of this file)."
             exit 1
           fi
+          CI_NOTE="Check the CI checks on this PR, then merge to keep EliteOffice current."
+          if [ "$USING_PAT" != "true" ]; then
+            CI_NOTE="CI was started separately and is not attached to this PR: check the latest CI run for this branch in the Actions tab, then merge."
+          fi
           URL=$(gh pr create --base main --head "$BRANCH" \
             --title "Sync upstream GenOffice (${UP:0:9})" \
-            --body "Merges ${{ steps.merge.outputs.behind }} new upstream commits from genspark-ai/genoffice@${UP} into EliteOffice. The merge applied cleanly. Check CI, then merge to keep EliteOffice current.")
+            --body "Merges ${{ steps.merge.outputs.behind }} new upstream commits from genspark-ai/genoffice@${UP} into EliteOffice. The merge applied cleanly. $CI_NOTE")
           echo "Opened $URL"
           if [ "$USING_PAT" != "true" ]; then
             gh workflow run ci.yml --ref "$BRANCH" || echo "::warning::Could not start CI; run it from the Actions tab."

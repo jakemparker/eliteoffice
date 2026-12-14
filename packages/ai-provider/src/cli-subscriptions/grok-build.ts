@@ -355,7 +355,7 @@ export async function streamGrokBuild(
   } catch (error) {
     if (error instanceof StructuredTurnError) {
       throw new Error(
-        `Grok Build returned an invalid structured response: ${error.message} (empty stream)`,
+        `Grok Build returned an invalid structured response: ${error.message}${text.trim() ? '' : ' (empty stream)'}`,
         { cause: error },
       )
     }
@@ -428,8 +428,10 @@ export function parseGrokModels(output: string): CodexModelCatalog {
     if (!line) continue
     const marked = /^[*>•]/.test(line) || /\((?:default|current)\)|\bdefault\b/i.test(line)
     const word = line.replace(/^[*>•\-\s]+/, '').split(/[\s,|]+/)[0] ?? ''
-    // a heading ("Available models:") is not an id; ids carry a digit, dash or dot
-    if (!/[-.\d]/.test(word) || word.endsWith(':')) continue
+    // a heading ("Available models:") is not an id; ids carry a digit, dash or
+    // dot and start with a letter; a banner or version line is skipped
+    if (!/[-.\d]/.test(word) || word.endsWith(':') || !/^[A-Za-z]/.test(word)) continue
+    if (/\bv?\d+\.\d+\.\d+\b/.test(line) || /^grok(?:-build)?$/i.test(word)) continue
     add(word, marked)
   }
   return { models, defaultModel }
