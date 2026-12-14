@@ -126,6 +126,17 @@
   background: var(--accent-soft);
 }
 
+/* EliteOffice: a signed-out program's note row */
+.ai-model-item.ai-model-item-disabled {
+  color: var(--text-secondary);
+  font-style: italic;
+  cursor: default;
+}
+
+.ai-model-item.ai-model-item-disabled:hover {
+  background: none;
+}
+
 .ai-model-item-text {
   flex: 1;
   min-width: 0;

@@ -346,9 +346,16 @@ const CUSTOM_MODELS_DEBOUNCE_MS = 400
  * Replace one catalog entry's model list, leaving every other entry untouched.
  * `defaultModel` is cleared unless given: a live list carries no default to trust.
  */
-function foldModels(providerId: string, models: string[], defaultModel = '') {
+function foldModels(
+  providerId: string,
+  models: string[],
+  defaultModel = '',
+  labels?: Record<string, string>,
+) {
   return (current: AiCatalogEntry[]): AiCatalogEntry[] =>
-    current.map((entry) => (entry.id === providerId ? { ...entry, models, defaultModel } : entry))
+    current.map((entry) =>
+      entry.id === providerId ? { ...entry, models, defaultModel, labels } : entry,
+    )
 }
 
 /** AI model pane: provider / model / key / base URL, saved to userData/ai-settings.json */
@@ -363,6 +370,8 @@ function AiModelPane({ t }: { t: TFunc }) {
   const [testResult, setTestResult] = useState<{ ok: boolean; error?: string } | null>(null)
   /** free-typed value of the output-cap field; committed (and clamped) on blur */
   const [maxTokensDraft, setMaxTokensDraft] = useState<string | null>(null)
+  /** EliteOffice: text in the "type a model id" box while it has focus */
+  const [typedModelDraft, setTypedModelDraft] = useState<string | null>(null)
 
   const refreshCodexModels = useCallback(async (cliPath = '', selectedModel = '') => {
     if (!window.aiOffice.getCodexModels) return
@@ -374,7 +383,7 @@ function AiModelPane({ t }: { t: TFunc }) {
           selectedModel && !live.models.includes(selectedModel)
             ? [selectedModel, ...live.models]
             : live.models
-        return { ...entry, models, defaultModel: live.defaultModel }
+        return { ...entry, models, defaultModel: live.defaultModel, labels: live.labels }
       }),
     )
   }, [])
@@ -396,7 +405,7 @@ function AiModelPane({ t }: { t: TFunc }) {
           selectedModel && !live.models.includes(selectedModel)
             ? [selectedModel, ...live.models]
             : live.models
-        setCatalog(foldModels(id, models, live.defaultModel))
+        setCatalog(foldModels(id, models, live.defaultModel, live.labels))
       } catch (error) {
         if (seq === cliModelsSeqRef.current) setCliModelsError(cliModelsErrorText(error))
       }
@@ -834,7 +843,8 @@ function AiModelPane({ t }: { t: TFunc }) {
             ariaLabel={t('setAiModelId')}
             options={meta.models.map((m) => ({
               value: m,
-              label: m,
+              // EliteOffice: a CLI's own name for the model, with the id it runs as
+              label: meta.labels?.[m] ? `${meta.labels[m]} · ${m}` : m,
             }))}
             onPick={(m) => updateConfig({ model: m })}
             searchPlaceholder={meta.models.length > 12 ? t('setAiModelSearch') : undefined}
@@ -851,6 +861,33 @@ function AiModelPane({ t }: { t: TFunc }) {
           />
         )}
       </div>
+      {isCodex && meta && meta.models.length > 0 ? (
+        // EliteOffice: pin an exact model the program did not list, e.g. an older version
+        <div className="set-field">
+          <div className="set-field-text">
+            <div className="set-field-stack">
+              <label className="set-field-label" htmlFor="set-ai-model-typed">
+                {t('setAiModelTyped')}
+              </label>
+              <div className="set-field-desc">{t('setAiModelTypedHint')}</div>
+            </div>
+          </div>
+          <input
+            id="set-ai-model-typed"
+            className="set-input"
+            type="text"
+            value={typedModelDraft ?? (meta.models.includes(config.model) ? '' : config.model)}
+            placeholder="model-id"
+            spellCheck={false}
+            onChange={(e) => {
+              // keep what is typed even when it matches a listed id
+              setTypedModelDraft(e.target.value)
+              updateConfig({ model: e.target.value.trim() })
+            }}
+            onBlur={() => setTypedModelDraft(null)}
+          />
+        </div>
+      ) : null}
       {thinkingLevels.length > 0 ? (
         <div className="set-field">
           <div className="set-field-text">

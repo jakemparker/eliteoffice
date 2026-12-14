@@ -80,6 +80,8 @@ export function AiModelPicker({
   const current = settings ? aiModelPickerSelection(settings) : null
   const sameGroup = (g: { id: string; endpoint?: string | undefined }) =>
     g.id === current?.provider && (g.id !== 'custom' || g.endpoint === current?.endpoint)
+  // a signed-out program is still the active one: the chip keeps naming its
+  // model, and its group in the list says it needs a sign-in
   const currentUsable = groups.some(sameGroup)
 
   const toggle = () => {
@@ -105,9 +107,12 @@ export function AiModelPicker({
   }
 
   if (!settings) return null
+  const currentGroup = groups.find(sameGroup)
   const chipText =
     currentUsable && current
-      ? current.model || (groups.find(sameGroup)?.label ?? '')
+      ? (current.model && currentGroup?.labels?.[current.model]) ||
+        current.model ||
+        (currentGroup?.label ?? '')
       : strings.choose
 
   return (
@@ -159,7 +164,12 @@ export function AiModelPicker({
                   <ProviderLogo id={g.id} />
                   <span>{g.label}</span>
                 </div>
-                {(g.models.length > 0 ? g.models : ['']).map((m) => {
+                {g.signedOut && (
+                  <div className="ai-model-item ai-model-item-disabled" aria-disabled="true">
+                    <span className="ai-model-item-text">{strings.signedOut}</span>
+                  </div>
+                )}
+                {(g.signedOut ? [] : g.models.length > 0 ? g.models : ['']).map((m) => {
                   const selected = sameGroup(g) && current?.model === m
                   return (
                     <button
@@ -170,7 +180,9 @@ export function AiModelPicker({
                       className={`ai-model-item${selected ? ' selected' : ''}`}
                       onClick={() => pick({ provider: g.id, endpoint: g.endpoint, model: m })}
                     >
-                      <span className="ai-model-item-text">{m || g.label}</span>
+                      <span className="ai-model-item-text" title={g.labels?.[m] ? m : undefined}>
+                        {g.labels?.[m] || m || g.label}
+                      </span>
                       {selected && (
                         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
                           <path

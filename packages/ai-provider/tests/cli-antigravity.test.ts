@@ -127,12 +127,50 @@ describe('antigravity launch', () => {
     expect(parseAntigravityModels(SESSION_NEW)).toEqual({
       models: ['gemini-3-pro', 'gemini-3-flash'],
       defaultModel: 'gemini-3-pro',
+      labels: { 'gemini-3-pro': 'Gemini 3 Pro', 'gemini-3-flash': 'Gemini 3 Flash' },
     })
     expect(
       parseAntigravityModels({
         models: { currentModelId: 'b', availableModels: [{ modelId: 'a' }, { modelId: 'b' }] },
       }),
     ).toEqual({ models: ['a', 'b'], defaultModel: 'b' })
+    // EliteOffice: the thinking-level variants follow the config option's models
+    expect(
+      parseAntigravityModels({
+        configOptions: [
+          {
+            id: 'model',
+            currentValue: 'gemini-4-hydrogen',
+            options: [{ value: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen' }],
+          },
+        ],
+        models: {
+          currentModelId: 'gemini-4-hydrogen-high',
+          availableModels: [
+            { modelId: 'gemini-4-hydrogen-high', name: 'Gemini 4 Hydrogen (High)' },
+            { modelId: 'gemini-4-hydrogen-xhigh', name: 'Gemini 4 Hydrogen (XHigh)' },
+            { modelId: 'gemini-4-hydrogen-medium', name: 'Gemini 4 Hydrogen (Medium)' },
+            { modelId: 'gemini-4-hydrogen-low', name: 'Gemini 4 Hydrogen (Low)' },
+          ],
+        },
+      }),
+    ).toEqual({
+      models: [
+        'gemini-4-hydrogen',
+        'gemini-4-hydrogen-low',
+        'gemini-4-hydrogen-medium',
+        'gemini-4-hydrogen-high',
+        'gemini-4-hydrogen-xhigh',
+      ],
+      defaultModel: 'gemini-4-hydrogen',
+      labels: {
+        'gemini-4-hydrogen': 'Gemini 4 Hydrogen',
+        'gemini-4-hydrogen-low': 'Gemini 4 Hydrogen (Low)',
+        'gemini-4-hydrogen-medium': 'Gemini 4 Hydrogen (Medium)',
+        'gemini-4-hydrogen-high': 'Gemini 4 Hydrogen (High)',
+        'gemini-4-hydrogen-xhigh': 'Gemini 4 Hydrogen (XHigh)',
+      },
+    })
     expect(antigravityTier(SESSION_NEW._meta)).toEqual({ id: 'g1-pro-tier', subscription: true })
     expect(antigravityTier({ antigravity: { tier: { id: 'gcp-standard' } } })?.subscription).toBe(
       false,

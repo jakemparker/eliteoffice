@@ -169,7 +169,31 @@ export interface CodexModelCatalog {
    * folds them into the endpoint's model declarations on save.
    */
   profiles?: AiCustomModelProfile[] | undefined
+  /**
+   * EliteOffice: display names keyed by model id, for pickers. A subscription
+   * CLI may list a shortcut (`opus`) whose exact model (`claude-opus-5-5`) is
+   * only known from the CLI's answer; the id is still what gets sent.
+   */
+  labels?: Record<string, string> | undefined
 }
+
+/**
+ * EliteOffice: what a subscription CLI (or Codex) reported the last time the
+ * app asked it for its models. `ready` lists them; the other states say why
+ * there is no list.
+ */
+export type CliModelCatalogStatus = 'ready' | 'signed-out' | 'not-installed' | 'error'
+
+export interface CliModelCatalogEntry {
+  status: CliModelCatalogStatus
+  models: string[]
+  defaultModel: string
+  labels?: Record<string, string> | undefined
+  /** epoch ms of the check */
+  checkedAt: number
+}
+
+export type CliModelCatalogs = Partial<Record<AiProviderId, CliModelCatalogEntry>>
 
 export interface AiProviderMeta {
   id: AiProviderId
@@ -276,6 +300,12 @@ export interface AiSearchSettings {
 export interface AiSettings {
   provider: AiProviderId
   providers: Record<AiProviderId, AiProviderConfig>
+  /**
+   * EliteOffice: the models each subscription CLI and Codex last reported.
+   * Added by the main process when settings are read and never saved
+   * (`sanitizeAiSettings` drops it), so pickers in every app can list them.
+   */
+  cliCatalogs?: CliModelCatalogs | undefined
   /** every saved custom endpoint; absent on files written before the list existed */
   customEndpoints?: AiCustomEndpoint[] | undefined
   /** id of the endpoint `providers.custom` mirrors */

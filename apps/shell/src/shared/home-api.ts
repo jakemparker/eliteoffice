@@ -563,6 +563,8 @@ export interface HomeApi {
 export interface AiCatalogEntry extends AiProviderMeta {
   /** default endpoint for fixed-endpoint providers ('' = model-dependent or user-supplied) */
   defaultBaseUrl: string
+  /** EliteOffice: display names a CLI gave its models (live lists only) */
+  labels?: Record<string, string> | undefined
 }
 
 /** 'starred' = went to GitHub or said "already starred" (never prompt again);

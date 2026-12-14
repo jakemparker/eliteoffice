@@ -980,27 +980,67 @@ const DEFAULT_MODEL_VALUE = 'default'
 /**
  * The models named in the CLI's answer to the setup request (`{ value,
  * displayName, resolvedModel }` each). `value` is what `--model` takes; an
- * entry whose value could not be passed there is left out. Only the `models`
- * field is read: the answer also names the account, which is not touched.
+ * entry whose value could not be passed there is left out. A shortcut such as
+ * `opus` follows the newest model of its family, so its label says so; an
+ * exact id is labelled with its display name. Only the `models` field is
+ * read: the answer also names the account, which is not touched.
  */
+export function claudeCodeModelLabel(
+  value: string,
+  resolved: string,
+  displayName: unknown,
+  description: unknown,
+): string {
+  let name = typeof displayName === 'string' ? displayName.trim().slice(0, 80) : ''
+  if (!name) return ''
+  // a subscription lists bare family names ("Opus") and puts the version first
+  // in the description ("Opus 5.5 · For complex work"): prefer the versioned one
+  const lead = typeof description === 'string' ? description.split('·')[0]!.trim() : ''
+  if (lead && lead !== name && lead.length <= 40 && lead.startsWith(`${name} `)) name = lead
+  const longContext = /\[1m\]$/i.test(value)
+  const base = longContext ? value.replace(/\[1m\]$/i, '') : value
+  const notes: string[] = []
+  // a shortcut such as `opus` runs whatever the newest model of its family is
+  if (resolved && resolved !== base) notes.push('newest')
+  if (longContext) notes.push('1M context')
+  return notes.length > 0 ? `${name} (${notes.join(', ')})` : name
+}
+
 export function claudeCodeModels(initialized: unknown): CodexModelCatalog {
   const listed = isPlainObject(initialized) ? initialized.models : undefined
   const models: string[] = []
-  let defaultModel = ''
-  if (!Array.isArray(listed)) return { models, defaultModel }
+  const labels: Record<string, string> = {}
+  const resolvedOf = new Map<string, string>()
+  let defaultResolved = ''
+  if (!Array.isArray(listed)) return { models, defaultModel: '' }
   for (const entry of listed) {
     if (!isPlainObject(entry) || typeof entry.value !== 'string') continue
     const value = entry.value.trim()
     if (!MODEL_NAME.test(value)) continue
+    const resolved = typeof entry.resolvedModel === 'string' ? entry.resolvedModel.trim() : ''
     if (value === DEFAULT_MODEL_VALUE) {
       // the default runs when no model is set; its resolved id names it for the picker
-      const resolved = typeof entry.resolvedModel === 'string' ? entry.resolvedModel.trim() : ''
-      if (resolved && MODEL_NAME.test(resolved)) defaultModel = resolved
+      if (resolved && MODEL_NAME.test(resolved)) defaultResolved = resolved
       continue
     }
-    if (!models.includes(value)) models.push(value)
+    if (models.includes(value)) continue
+    models.push(value)
+    if (resolved) resolvedOf.set(value, resolved)
+    const label = claudeCodeModelLabel(value, resolved, entry.displayName, entry.description)
+    if (label) labels[value] = label
   }
-  return { models, defaultModel: defaultModel && models.includes(defaultModel) ? defaultModel : '' }
+  // the default is reported by its exact id; pick the entry that runs that model,
+  // preferring a shortcut so the choice keeps following the newest release
+  let defaultModel = ''
+  if (defaultResolved) {
+    defaultModel =
+      models.find((m) => m !== resolvedOf.get(m) && resolvedOf.get(m) === defaultResolved) ??
+      models.find((m) => m === defaultResolved || resolvedOf.get(m) === defaultResolved) ??
+      ''
+  }
+  return Object.keys(labels).length > 0
+    ? { models, defaultModel, labels }
+    : { models, defaultModel }
 }
 
 export interface ClaudeCodeModelsRequest {

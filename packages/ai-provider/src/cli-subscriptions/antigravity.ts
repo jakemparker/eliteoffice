@@ -114,41 +114,64 @@ export function antigravityTier(meta: unknown): { id: string; subscription: bool
   return { id: id.slice(0, 40), subscription: /^g1-[a-z0-9_-]{1,28}$/i.test(id) }
 }
 
+const EFFORT_ORDER = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max']
+
+/** low before high, so a model's thinking levels read in order */
+function effortRank(id: string): number {
+  const suffix = /-([a-z]+)$/i.exec(id)?.[1]?.toLowerCase() ?? ''
+  const rank = EFFORT_ORDER.indexOf(suffix)
+  return rank === -1 ? EFFORT_ORDER.length : rank
+}
+
 /**
  * Model ids from `session/new`: the `model` config option's values when
- * listed, else `models.availableModels`. The default is the current value.
+ * listed (followed by the `models.availableModels` thinking-level variants),
+ * else `models.availableModels`. The default is the current value.
  */
 export function parseAntigravityModels(sessionNew: unknown): CodexModelCatalog {
   const result = asRecord(sessionNew)
   const models: string[] = []
+  const labels: Record<string, string> = {}
   let defaultModel = ''
   if (!result) return { models, defaultModel }
-  const add = (id: unknown): string => {
+  const add = (id: unknown, name?: unknown): string => {
     if (typeof id !== 'string') return ''
     const value = id.trim()
     if (!ANTIGRAVITY_MODEL_NAME.test(value)) return ''
     if (!models.includes(value)) models.push(value)
+    // EliteOffice: the display name the CLI gives, for pickers
+    const label = typeof name === 'string' ? name.trim().slice(0, 80) : ''
+    if (label && label !== value && !labels[value]) labels[value] = label
     return value
   }
   const configOptions = Array.isArray(result.configOptions) ? result.configOptions : []
   const modelOption = asRecord(configOptions.find((entry) => asRecord(entry)?.id === 'model'))
   const options = Array.isArray(modelOption?.options) ? modelOption.options : []
-  for (const option of options) add(asRecord(option)?.value)
+  for (const option of options) add(asRecord(option)?.value, asRecord(option)?.name)
+  const modelsObj = asRecord(result.models)
+  const available = Array.isArray(modelsObj?.availableModels) ? modelsObj.availableModels : []
   if (models.length > 0) {
     const current = modelOption?.currentValue
     if (typeof current === 'string' && models.includes(current.trim())) {
       defaultModel = current.trim()
     }
+    // EliteOffice: `availableModels` also names each model at every thinking
+    // level (`gemini-4-hydrogen-low` … `-xhigh`); choosing one sets the level
+    const variants = available
+      .map((item) => asRecord(item))
+      .filter((item) => typeof item?.modelId === 'string')
+      .sort((a, b) => effortRank(String(a!.modelId)) - effortRank(String(b!.modelId)))
+    for (const item of variants) add(item!.modelId, item!.name)
   } else {
-    const modelsObj = asRecord(result.models)
-    const available = Array.isArray(modelsObj?.availableModels) ? modelsObj.availableModels : []
-    for (const item of available) add(asRecord(item)?.modelId)
+    for (const item of available) add(asRecord(item)?.modelId, asRecord(item)?.name)
     const current = modelsObj?.currentModelId
     if (typeof current === 'string' && models.includes(current.trim())) {
       defaultModel = current.trim()
     }
   }
-  return { models, defaultModel }
+  return Object.keys(labels).length > 0
+    ? { models, defaultModel, labels }
+    : { models, defaultModel }
 }
 
 /** Picks the reject option of a permission request (never an allow one) */
