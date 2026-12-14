@@ -449,7 +449,7 @@ const MANUAL_FALLBACK_AFTER = 2
 // build. Preferred is the CDN installer derived from the user's own update
 // feed (see manualDownloadUrlFor), which matches channel, track, and arch.
 // EliteOffice: the fork's own releases
-const DOWNLOAD_PAGE_URL = 'https://github.com/jakemparker/genoffice/releases/latest'
+const DOWNLOAD_PAGE_URL = 'https://github.com/jakemparker/eliteoffice/releases/latest'
 
 /// Trusted HTTPS base URL baked into resources/app-update.yml. Manual download
 /// links are always rebuilt from this base rather than trusting URLs supplied

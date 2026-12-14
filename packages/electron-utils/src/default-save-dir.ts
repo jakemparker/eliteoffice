@@ -6,6 +6,7 @@
 /// setting.
 import { accessSync, constants, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
+import { brandText } from './brand' // EliteOffice
 
 /** the subset of Electron's `app` needed here (kept structural: this package has no Electron dependency) */
 export interface PathProvider {
@@ -88,6 +89,6 @@ export function configuredDefaultSaveDir(app: PathProvider): string {
     } catch {
       base = app.getPath('home')
     }
-    return join(base, 'GenOffice')
+    return join(base, brandText('GenOffice')) // EliteOffice: ~/Documents/EliteOffice
   })
 }

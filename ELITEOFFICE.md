@@ -35,7 +35,7 @@ git fetch upstream && git merge upstream/main
 `.github/workflows/release-mac.yml` runs on every push to `main`. It builds the Apple Silicon app, signs it
 with the EliteOffice self-signed certificate and publishes a GitHub Release (dmg, zip and
 `latest-mac.yml`). Installed copies use GenOffice's own updater pointed at
-`https://github.com/jakemparker/genoffice/releases/latest/download`: on launch and every 4 hours they
+`https://github.com/jakemparker/eliteoffice/releases/latest/download`: on launch and every 4 hours they
 check for a newer version, show the "A new version is available" card, download it and restart into it.
 
 Versions are GenOffice's `X.Y.Z` turned into `X.Y.(Z*10000 + run number)`, so every release is newer than

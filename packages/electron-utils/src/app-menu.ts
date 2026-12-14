@@ -3,6 +3,7 @@
 /// conventions (Zoom, Ctrl+M minimize, Bring All to Front).
 import type { MenuItemConstructorOptions, WebContents } from 'electron'
 import { baseLang, contextMenuLabels, type ContextMenuLabels } from './context-menu'
+import { brandText } from './brand' // EliteOffice
 
 export interface AppMenuLabels extends ContextMenuLabels {
   window: string
@@ -570,14 +571,8 @@ export function appMenuLabels(lang: string): AppMenuLabels {
   const labels = { ...contextMenuLabels(lang), ...(LABELS[lang] ?? LABELS[baseLang(lang)] ?? EN) }
   // EliteOffice: the fork's product name in every menu label
   return Object.fromEntries(
-    Object.entries(labels).map(([key, value]) => [key, brandMenuText(value)]),
+    Object.entries(labels).map(([key, value]) => [key, brandText(value)]),
   ) as unknown as AppMenuLabels
-}
-
-/** EliteOffice: upstream's product name swapped for the fork's (off under Vitest, as in @genoffice/i18n) */
-function brandMenuText<T>(value: T): T {
-  if (typeof value !== 'string' || process.env.VITEST) return value
-  return value.split('GenOffice').join('EliteOffice') as T
 }
 
 /** macOS keeps the native role (Minimize/Zoom/Front, window list); Windows/Linux
@@ -722,14 +717,14 @@ export function aboutMenuItem(labels: AppMenuLabels): MenuItemConstructorOptions
       const canCheck = updateCheckInvoker !== null
       const { response } = await dialog.showMessageBox({
         type: 'info',
-        title: brandMenuText('GenOffice'),
-        message: brandMenuText('GenOffice'),
+        title: brandText('GenOffice'),
+        message: brandText('GenOffice'),
         detail: `${labels.version} ${version}`,
         buttons: ['OK', labels.copy, ...(canCheck ? [labels.checkUpdates] : [])],
         defaultId: 0,
         cancelId: 0,
       })
-      if (response === 1) clipboard.writeText(`${brandMenuText('GenOffice')} ${version}`)
+      if (response === 1) clipboard.writeText(`${brandText('GenOffice')} ${version}`)
       if (response === 2) updateCheckInvoker?.()
     },
   }

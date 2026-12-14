@@ -3,7 +3,7 @@ name: Release EliteOffice (macOS)
 # EliteOffice fork only. Every push to main (a merged upstream sync or a fork
 # change) builds the Apple Silicon app, signs it with the fork's self-signed
 # certificate and publishes it as the latest GitHub Release. Installed copies
-# check https://github.com/jakemparker/genoffice/releases/latest/download for
+# check https://github.com/jakemparker/eliteoffice/releases/latest/download for
 # latest-mac.yml (GenOffice's own updater: on launch and every 4 hours) and
 # show the "new version" card, then restart into the update.
 #
