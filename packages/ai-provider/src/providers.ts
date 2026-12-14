@@ -1,3 +1,4 @@
+import { CLI_SUBSCRIPTION_PROVIDER_METAS } from './cli-subscriptions/meta'
 import { normalizeCustomProfile } from './custom-profile'
 import { resolveCustomEndpoints } from './custom-endpoints'
 import { defaultAiMediaSettings, resolveAiMediaSettings } from './media'
@@ -82,6 +83,8 @@ export const AI_PROVIDERS: AiProviderMeta[] = [
     keyPlaceholder: '',
     needsCliPath: true,
   },
+  // EliteOffice: Claude Code, Antigravity and Grok Build subscription CLIs
+  ...CLI_SUBSCRIPTION_PROVIDER_METAS,
   {
     id: 'anthropic',
     label: 'Claude',

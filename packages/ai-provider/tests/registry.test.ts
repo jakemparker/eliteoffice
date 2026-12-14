@@ -394,6 +394,8 @@ describe('provider registry', () => {
 
   it('only genspark authenticates through the gsk login', () => {
     for (const [id, adapter] of Object.entries(AI_PROVIDER_ADAPTERS)) {
+      // EliteOffice: subscription CLIs are covered by cli-subscriptions-meta.test.ts
+      if (['claude-code', 'antigravity', 'grok-build'].includes(id)) continue
       expect(adapter.capabilities.auth).toBe(
         id === 'genspark' ? 'gsk-login' : id === 'codex' ? 'codex-chatgpt' : 'api-key',
       )

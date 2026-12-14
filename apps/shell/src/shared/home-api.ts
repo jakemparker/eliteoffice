@@ -534,6 +534,8 @@ export interface HomeApi {
   getAiProviders(): AiCatalogEntry[]
   /** live Codex model catalog discovered through the current or overridden app-server */
   getCodexModels(cliPath?: string): Promise<CodexModelCatalog>
+  /** EliteOffice: live model list of a subscription CLI (Claude Code, Antigravity, Grok Build); rejects with the login/install step when it cannot answer */
+  getCliModels(provider: string, cliPath?: string): Promise<CodexModelCatalog>
   /** live model list advertised by a user-hosted endpoint, probed on the route its declared protocol speaks; empty when it cannot answer */
   getCustomModels(
     baseUrl: string,

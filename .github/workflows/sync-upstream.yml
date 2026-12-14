@@ -1,0 +1,126 @@
+name: Sync upstream GenOffice
+
+# EliteOffice fork only. Once a week (and on demand) merge the latest
+# genspark-ai/genoffice main into a sync branch and open a PR against main, so
+# every upstream feature lands here with the subscription sign-in additions kept.
+#
+# Token: set a repository secret SYNC_TOKEN (fine-grained PAT on this repo with
+# Contents, Pull requests, Issues and Workflows: read/write). Without it the job
+# falls back to GITHUB_TOKEN, which GitHub refuses to let push upstream changes
+# to .github/workflows files and whose PRs do not start CI on their own (this
+# job then starts CI itself).
+
+on:
+  schedule:
+    - cron: '17 9 * * 1' # Mondays 09:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository != 'genspark-ai/genoffice'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+      USING_PAT: ${{ secrets.SYNC_TOKEN != '' }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+
+      - name: Merge upstream into a sync branch
+        id: merge
+        run: |
+          set -euo pipefail
+          git config user.name "eliteoffice-sync[bot]"
+          git config user.email "eliteoffice-sync@users.noreply.github.com"
+          git remote add upstream https://github.com/genspark-ai/genoffice.git
+          git fetch --no-tags upstream main
+
+          UP_SHA=$(git rev-parse upstream/main)
+          if git merge-base --is-ancestor "$UP_SHA" HEAD; then
+            echo "main already contains upstream ${UP_SHA:0:9}; nothing to do."
+            echo "result=up-to-date" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          BEHIND=$(git rev-list --count HEAD.."$UP_SHA")
+          BRANCH="sync/upstream-$(date -u +%Y-%m-%d)-${UP_SHA:0:7}"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "upsha=$UP_SHA" >> "$GITHUB_OUTPUT"
+          echo "behind=$BEHIND" >> "$GITHUB_OUTPUT"
+
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            echo "Branch $BRANCH already exists; a PR or issue is already open for this upstream commit."
+            echo "result=exists" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git switch -c "$BRANCH"
+          if git merge --no-edit -m "Merge upstream genoffice ${UP_SHA:0:9} into EliteOffice" "$UP_SHA"; then
+            echo "result=merged" >> "$GITHUB_OUTPUT"
+          else
+            git diff --name-only --diff-filter=U > /tmp/conflicts.txt
+            git merge --abort
+            echo "result=conflict" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push branch and open PR
+        if: steps.merge.outputs.result == 'merged'
+        run: |
+          set -euo pipefail
+          BRANCH='${{ steps.merge.outputs.branch }}'
+          UP='${{ steps.merge.outputs.upsha }}'
+          if ! git push origin "$BRANCH"; then
+            echo "::error::Push refused. If upstream changed .github/workflows files, add the SYNC_TOKEN secret (see the top of this file)."
+            exit 1
+          fi
+          CI_NOTE="Check the CI checks on this PR, then merge to keep EliteOffice current."
+          if [ "$USING_PAT" != "true" ]; then
+            CI_NOTE="CI was started separately and is not attached to this PR: check the latest CI run for this branch in the Actions tab, then merge."
+          fi
+          URL=$(gh pr create --base main --head "$BRANCH" \
+            --title "Sync upstream GenOffice (${UP:0:9})" \
+            --body "Merges ${{ steps.merge.outputs.behind }} new upstream commits from genspark-ai/genoffice@${UP} into EliteOffice. The merge applied cleanly. $CI_NOTE")
+          echo "Opened $URL"
+          if [ "$USING_PAT" != "true" ]; then
+            gh workflow run ci.yml --ref "$BRANCH" || echo "::warning::Could not start CI; run it from the Actions tab."
+          fi
+
+      - name: Report merge conflict
+        if: steps.merge.outputs.result == 'conflict'
+        run: |
+          set -euo pipefail
+          UP='${{ steps.merge.outputs.upsha }}'
+          {
+            echo "Upstream genspark-ai/genoffice@${UP} does not merge cleanly into EliteOffice main."
+            echo
+            echo "Conflicting files:"
+            sed 's/^/- `/; s/$/`/' /tmp/conflicts.txt
+            echo
+            echo "To resolve locally:"
+            echo '```bash'
+            echo "git fetch upstream && git switch -c ${{ steps.merge.outputs.branch }} origin/main && git merge upstream/main"
+            echo '```'
+          } > /tmp/body.md
+          cat /tmp/body.md >> "$GITHUB_STEP_SUMMARY"
+          TITLE="Upstream sync conflict (${UP:0:9})"
+          # Forks start with Issues turned off; a failed run still emails the owner.
+          if gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number' 2>/dev/null | grep -q .; then
+            echo "An open issue already reports this conflict."
+          elif ! gh issue create --title "$TITLE" --body-file /tmp/body.md; then
+            echo "::error::Upstream does not merge cleanly and no issue could be opened (Issues may be off). See the run summary."
+            exit 1
+          fi

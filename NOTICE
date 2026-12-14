@@ -78,3 +78,15 @@ Part 4, Transitional) XML Schema files for PresentationML and DrawingML, as
 distributed in the python-docx repository (ref/xsd), with one marked local
 amendment (see tools/ooxml-validate/README.md). They are used only by tests
 and development tooling and are not shipped in the application.
+
+IeumOffice
+
+packages/ai-provider/src/cli-subscriptions/ (the Claude Code and Antigravity
+bridges, the CLI locator, process and environment handling, and the
+structured-turn parser) contains code adapted from IeumOffice, a fork of
+GenOffice by pblsketch, licensed under the Apache License, Version 2.0:
+https://github.com/pblsketch/ieumoffice
+
+The adapted files carry a note naming the IeumOffice file they come from and
+have been modified (trimmed to the parts these bridges use, and changed to fit
+this codebase).

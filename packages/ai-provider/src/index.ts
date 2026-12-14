@@ -113,6 +113,16 @@ export {
   type ThinkingShape,
 } from './thinking-effort'
 export { chatForProvider } from './chat'
+// EliteOffice: subscription CLI providers (Claude Code, Antigravity, Grok Build)
+export {
+  CLI_SUBSCRIPTION_PROVIDER_IDS,
+  CliRunError,
+  isCliSubscriptionProvider,
+  listCliSubscriptionModels,
+  providerUsesCliLogin,
+  shutdownCliSubscriptionChildren,
+} from './cli-subscriptions'
+export type { CliSubscriptionProviderId } from './cli-subscriptions'
 export { setAiUserAgent, setGskAppId, setRescueFetch } from './fetch'
 export { isAiNetworkError } from './network-error'
 export { isAiOverloadedError } from './overload-error'

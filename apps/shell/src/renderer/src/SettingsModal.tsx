@@ -50,6 +50,7 @@ import type {
   AiSettings,
 } from '@genoffice/ai-provider'
 import { useI18n } from './locale'
+import { cliModelsErrorText, cliSubscriptionCopy } from './cli-subscription-settings'
 import type { StringKey, TFunc } from './locale'
 import type {
   AccountStatus,
@@ -378,6 +379,31 @@ function AiModelPane({ t }: { t: TFunc }) {
     )
   }, [])
 
+  // EliteOffice: the same live list for the subscription CLIs; a failure keeps
+  // the CLI's own message (missing, signed out) to show under the path field
+  const [cliModelsError, setCliModelsError] = useState<string | null>(null)
+  const cliModelsSeqRef = useRef(0)
+  const refreshCliModels = useCallback(
+    async (id: string, cliPath = '', selectedModel = '') => {
+      if (id === 'codex') return refreshCodexModels(cliPath, selectedModel)
+      if (!cliSubscriptionCopy(id) || !window.aiOffice.getCliModels) return
+      // only the newest probe may set the shared error line
+      const seq = ++cliModelsSeqRef.current
+      try {
+        const live = await window.aiOffice.getCliModels(id, cliPath)
+        if (seq === cliModelsSeqRef.current) setCliModelsError(null)
+        const models =
+          selectedModel && !live.models.includes(selectedModel)
+            ? [selectedModel, ...live.models]
+            : live.models
+        setCatalog(foldModels(id, models, live.defaultModel))
+      } catch (error) {
+        if (seq === cliModelsSeqRef.current) setCliModelsError(cliModelsErrorText(error))
+      }
+    },
+    [refreshCodexModels],
+  )
+
   // Re-read on every outside write (composer model chip) while the form has no
   // unsaved edits; a dirty form keeps the user's draft and saves it as is.
   const dirtyRef = useRef(dirty)
@@ -417,6 +443,17 @@ function AiModelPane({ t }: { t: TFunc }) {
       off?.()
     }
   }, [refreshCodexModels])
+
+  // EliteOffice: list a subscription CLI's models when it is (or becomes) the selected provider
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
+  const selectedProvider = settings?.provider
+  useEffect(() => {
+    if (!selectedProvider || !cliSubscriptionCopy(selectedProvider)) return
+    setCliModelsError(null)
+    const stored = settingsRef.current?.providers[selectedProvider]
+    void refreshCliModels(selectedProvider, stored?.cliPath ?? '', stored?.model ?? '')
+  }, [selectedProvider, refreshCliModels])
 
   // A user-hosted endpoint gets the same live model list as Codex, asked of the
   // endpoint itself. Keyed on the catalog's `needsBaseUrl` flag rather than on
@@ -521,7 +558,9 @@ function AiModelPane({ t }: { t: TFunc }) {
     cliPath: undefined,
   }
   const isGenspark = provider === 'genspark'
-  const isCodex = provider === 'codex'
+  // EliteOffice: every CLI-login provider (Codex and the subscription CLIs) takes the Codex layout
+  const isCodex = provider === 'codex' || Boolean(meta?.needsCliPath)
+  const cliCopy = cliSubscriptionCopy(provider)
 
   const touch = () => {
     setDirty(true)
@@ -666,7 +705,7 @@ function AiModelPane({ t }: { t: TFunc }) {
         if (seq !== testSeqRef.current) return
         setTestResult(r ?? { ok: false })
         if (r?.ok && isCodex) {
-          void refreshCodexModels(config.cliPath ?? '', config.model).catch(() => undefined)
+          void refreshCliModels(provider, config.cliPath ?? '', config.model).catch(() => undefined)
         }
       })
       .catch((error) => {
@@ -726,7 +765,11 @@ function AiModelPane({ t }: { t: TFunc }) {
         />
       </div>
       <div className="set-field-desc set-ai-note">
-        {isGenspark ? t('setAiGensparkHint') : isCodex ? t('setAiCodexHint') : t('setAiByokNote')}
+        {isGenspark
+          ? t('setAiGensparkHint')
+          : isCodex
+            ? (cliCopy?.hint ?? t('setAiCodexHint'))
+            : t('setAiByokNote')}
       </div>
       {meta?.needsBaseUrl && (
         <>
@@ -840,9 +883,14 @@ function AiModelPane({ t }: { t: TFunc }) {
           <div className="set-field-text">
             <div className="set-field-stack">
               <label className="set-field-label" htmlFor="set-ai-cli-path">
-                {t('setAiCodexPath')}
+                {cliCopy?.pathLabel ?? t('setAiCodexPath')}
               </label>
-              <div className="set-field-desc">{t('setAiCodexPathHint')}</div>
+              <div className="set-field-desc">{cliCopy?.pathHint ?? t('setAiCodexPathHint')}</div>
+              {cliCopy && cliModelsError ? (
+                <div className="set-field-desc set-ai-cli-error" role="alert">
+                  {cliModelsError}
+                </div>
+              ) : null}
             </div>
           </div>
           <input
@@ -850,13 +898,13 @@ function AiModelPane({ t }: { t: TFunc }) {
             className="set-input"
             type="text"
             value={config.cliPath ?? ''}
-            placeholder={t('setAiCodexAutoPlaceholder')}
+            placeholder={cliCopy?.placeholder ?? t('setAiCodexAutoPlaceholder')}
             spellCheck={false}
             autoComplete="off"
             onChange={(e) => updateConfig({ cliPath: e.target.value.trim() })}
             onBlur={(e) => {
               const cliPath = e.target.value.trim()
-              void refreshCodexModels(cliPath, config.model).catch(() => undefined)
+              void refreshCliModels(provider, cliPath, config.model).catch(() => undefined)
             }}
           />
         </div>
@@ -2737,8 +2785,8 @@ export function SettingsModal({
                   label={t('setGithub')}
                   value={
                     githubStars === null
-                      ? 'github.com/genspark-ai/genoffice'
-                      : `github.com/genspark-ai/genoffice · ★ ${formatStars(githubStars)}`
+                      ? 'github.com/jakemparker/eliteoffice' // EliteOffice
+                      : `github.com/jakemparker/eliteoffice · ★ ${formatStars(githubStars)}`
                   }
                   action={
                     <button

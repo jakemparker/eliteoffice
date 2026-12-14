@@ -1,0 +1,15 @@
+<svg width="1230" height="240" viewBox="0 0 1230 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+<!-- EliteOffice lockup: upstream GenOffice mark with the EliteOffice wordmark -->
+<text x="290" y="181" fill="black" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="150" font-weight="600" letter-spacing="-3">EliteOffice</text>
+<g clip-path="url(#clip0_563_675)">
+<rect width="240" height="240" rx="54" fill="black"/>
+<rect x="51" y="46" width="90" height="108" rx="16" fill="white"/>
+<rect x="99" y="86" width="90" height="108" rx="16" fill="white"/>
+<path d="M99 102C99 93.1634 106.163 86 115 86H141V138C141 146.837 133.837 154 125 154H99V102Z" fill="black"/>
+</g>
+<defs>
+<clipPath id="clip0_563_675">
+<rect width="240" height="240" fill="white"/>
+</clipPath>
+</defs>
+</svg>

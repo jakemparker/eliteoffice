@@ -702,6 +702,10 @@ const homeApi: HomeApi = {
   async getCodexModels(cliPath) {
     return (await ipcRenderer.invoke('ai:codex-models', cliPath)) as CodexModelCatalog
   },
+  // EliteOffice: subscription CLI providers
+  async getCliModels(provider, cliPath) {
+    return (await ipcRenderer.invoke('ai:cli-models', provider, cliPath)) as CodexModelCatalog
+  },
   async getCustomModels(baseUrl, apiKey, api) {
     return (await ipcRenderer.invoke('ai:custom-models', {
       baseUrl,

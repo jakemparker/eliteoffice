@@ -6,6 +6,7 @@ import {
   normalizeCustomProfile,
   resolveCustomProfile,
 } from './custom-profile'
+import { cliSubscriptionAdapters } from './cli-subscriptions/meta'
 import { appendPath, normalizeBaseUrl, stripTrailingV1 } from './url-compose'
 import { modelHasFixedSampling, modelLacksVision } from './model-heuristics'
 import type { AiProviderConfig, AiProviderId, AiProviderMeta } from './types'
@@ -16,11 +17,16 @@ export { modelEchoesReasoning, modelHasFixedSampling, modelLacksVision } from '.
 
 /** Wire protocols every provider maps onto, including the official Codex app-server bridge. */
 export type AiProtocol =
-  'anthropic' | 'gemini' | 'openai-compatible' | 'openai-responses' | 'codex-app-server'
+  | 'anthropic'
+  | 'gemini'
+  | 'openai-compatible'
+  | 'openai-responses'
+  | 'codex-app-server'
+  | 'cli-subscription'
 
 export interface ProviderCapabilities {
   /** How the provider authenticates: app login, user key, or the Codex CLI's existing login. */
-  auth: 'gsk-login' | 'api-key' | 'codex-chatgpt'
+  auth: 'gsk-login' | 'api-key' | 'codex-chatgpt' | 'cli-login'
   /** chat models accept image input (declarative; for custom endpoints it is assumed, not known) */
   vision: boolean
 }
@@ -162,6 +168,8 @@ export const AI_PROVIDER_ADAPTERS: Record<AiProviderId, ProviderAdapter> = {
       return { protocol: 'codex-app-server', baseUrl: '' }
     },
   },
+  // EliteOffice: subscription CLIs driven like Codex (see cli-subscriptions/)
+  ...cliSubscriptionAdapters(metaOf),
   anthropic: {
     meta: metaOf('anthropic'),
     capabilities: { auth: 'api-key', vision: true },

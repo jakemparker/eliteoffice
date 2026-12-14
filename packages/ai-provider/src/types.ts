@@ -3,6 +3,10 @@ import type { AgentMessage, AgentToolCall, AgentToolDef } from '@genoffice/agent
 export type AiProviderId =
   | 'genspark'
   | 'codex'
+  // EliteOffice: subscription CLIs (see cli-subscriptions/)
+  | 'claude-code'
+  | 'antigravity'
+  | 'grok-build'
   | 'anthropic'
   | 'gemini'
   | 'deepseek'

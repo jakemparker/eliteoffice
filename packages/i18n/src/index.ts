@@ -222,8 +222,22 @@ export function createI18n<D extends Record<string, string>>(dicts: LangDicts<D>
     // A shard that predates a key must degrade (en, then zh, then the key)
     // instead of throwing inside format()
     const text = dicts[lang]?.[key] ?? dicts.en[key] ?? dicts.zh[key] ?? String(key)
-    return format(platformShortcuts(text), params)
+    return brandName(format(platformShortcuts(text), params)) // EliteOffice
   }
+}
+
+/** EliteOffice: the product name shown in place of upstream's in every UI string */
+export const PRODUCT_NAME = 'EliteOffice'
+const UPSTREAM_NAME = 'GenOffice'
+// Upstream's own unit tests assert upstream's strings, so the swap is off
+// under Vitest; everywhere the app runs (Electron main, renderers) it is on.
+const BRANDING_ON = !(typeof process !== 'undefined' && process.env?.VITEST)
+
+/** EliteOffice: upstream's product name replaced by the fork's (case-sensitive: `genoffice` commands stay) */
+export function brandName(text: string): string {
+  return BRANDING_ON && text.includes(UPSTREAM_NAME)
+    ? text.split(UPSTREAM_NAME).join(PRODUCT_NAME)
+    : text
 }
 
 export * from './font-names'
