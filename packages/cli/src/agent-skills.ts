@@ -13,6 +13,7 @@ import {
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import JSZip from 'jszip'
+import { brandSkillText } from '@genoffice/electron-utils/brand' // EliteOffice
 
 /**
  * Installing the bundled `genoffice` skill into the coding agents found on this
@@ -319,8 +320,10 @@ export interface BundledSkill {
   sha256: string
 }
 
-export function bundledSkillFrom(bytes: Uint8Array): BundledSkill {
-  const text = Buffer.from(bytes).toString('utf-8')
+export function bundledSkillFrom(raw: Uint8Array): BundledSkill {
+  // EliteOffice: the skill names EliteOffice's app, paths and state folder
+  const text = brandSkillText(Buffer.from(raw).toString('utf-8'))
+  const bytes = new Uint8Array(Buffer.from(text, 'utf-8'))
   const fm = parseSkillFrontmatter(text)
   return { bytes, text, version: fm?.version ?? '0.0.0', sha256: sha256(bytes) }
 }

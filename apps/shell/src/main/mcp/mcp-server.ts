@@ -46,7 +46,8 @@ export interface McpServerOptions {
   listenRetryDelayMs?: number
 }
 
-export const DEFAULT_MCP_PORT = 3093
+// EliteOffice: 3094, so it can run beside GenOffice's server on 3093 (3093 under Vitest)
+export const DEFAULT_MCP_PORT = process.env.VITEST || process.env.GENOFFICE_E2E ? 3093 : 3094
 const LISTEN_RETRY_DELAY_MS = 1500
 const MAX_BODY_BYTES = 32 * 1024 * 1024
 

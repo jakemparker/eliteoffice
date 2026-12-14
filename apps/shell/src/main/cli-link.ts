@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { app } from 'electron'
 import { installCliLink } from '@genoffice/cli/install'
 import { writeAppSetting } from './app-settings'
+import { brandHomeDirName } from '@genoffice/electron-utils/brand' // EliteOffice: own state folder
 
 const SETTING_KEY = 'cliLink'
 
@@ -57,7 +58,7 @@ export function isEphemeralInstall(resourcesPath: string, env: NodeJS.ProcessEnv
 
 /** Same directory the genoffice CLI uses for auth.json and its audit log. */
 export function launcherFilePath(env: NodeJS.ProcessEnv): string {
-  return join(env.GENOFFICE_AUTH_DIR || join(homedir(), '.genoffice'), 'launcher')
+  return join(env.GENOFFICE_AUTH_DIR || join(homedir(), brandHomeDirName()), 'launcher')
 }
 
 /** One line, the directory holding genoffice / genoffice.cmd; rewritten only when it changed. */

@@ -229,15 +229,22 @@ export function createI18n<D extends Record<string, string>>(dicts: LangDicts<D>
 /** EliteOffice: the product name shown in place of upstream's in every UI string */
 export const PRODUCT_NAME = 'EliteOffice'
 const UPSTREAM_NAME = 'GenOffice'
-// Upstream's own unit tests assert upstream's strings, so the swap is off
-// under Vitest; everywhere the app runs (Electron main, renderers) it is on.
-const BRANDING_ON = !(typeof process !== 'undefined' && process.env?.VITEST)
+// Upstream's own tests assert upstream's strings, so the swap is off under
+// Vitest, under the e2e suite (GENOFFICE_E2E, main process) and in renderers
+// loaded from a checkout's apps/<app>/out (e2e and dev runs); the packaged app
+// (renderers from app.asar or resources/modules) always has it on.
+const BRANDING_ON = !(
+  (typeof process !== 'undefined' && (process.env?.VITEST || process.env?.GENOFFICE_E2E)) ||
+  (typeof location !== 'undefined' && /\/apps\/[^/]+\/out\/renderer\//.test(location.pathname))
+)
 
 /** EliteOffice: upstream's product name replaced by the fork's (case-sensitive: `genoffice` commands stay) */
 export function brandName(text: string): string {
-  return BRANDING_ON && text.includes(UPSTREAM_NAME)
-    ? text.split(UPSTREAM_NAME).join(PRODUCT_NAME)
-    : text
+  if (!BRANDING_ON) return text
+  let out = text.includes(UPSTREAM_NAME) ? text.split(UPSTREAM_NAME).join(PRODUCT_NAME) : text
+  // the state folder (~/.genoffice/launcher) is EliteOffice's own ~/.eliteoffice
+  if (out.includes('.genoffice')) out = out.split('.genoffice').join('.eliteoffice')
+  return out
 }
 
 export * from './font-names'

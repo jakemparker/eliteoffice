@@ -32,6 +32,7 @@ import {
   reloadGenofficeAuth,
   type GskRecoveryOutcome,
 } from './genoffice-auth'
+import { brandHomeDirName } from '@genoffice/electron-utils/brand' // EliteOffice: own state folder
 // deep import: the package root re-exports Electron-bound modules, and this file also runs in the genoffice CLI
 
 const SEARCH_TIMEOUT_MS = 60_000
@@ -74,7 +75,7 @@ function electronCompatArgs(): string[] {
   if (!process.versions.electron) return []
   if (compatPath === undefined) {
     try {
-      const dir = join(homedir(), '.genoffice', 'bin')
+      const dir = join(homedir(), brandHomeDirName(), 'bin')
       mkdirSync(dir, { recursive: true })
       compatPath = join(dir, 'electron-compat.js')
       writeFileSync(compatPath, 'delete process.versions.electron;\n')

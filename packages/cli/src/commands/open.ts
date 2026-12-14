@@ -7,6 +7,7 @@ import { resolveInput } from '../fs'
 import type { CommandContext, CommandDef } from '../registry'
 import { appLaunch } from '../resources'
 import { CliError, EXIT } from '../result'
+import { brandText } from '@genoffice/electron-utils/brand' // EliteOffice
 
 const APP_START_TIMEOUT_MS = 45_000
 
@@ -43,7 +44,8 @@ export const openCommand: CommandDef = {
     let endpoint = controlEndpoint(ctx.env)
     if (!endpoint) {
       const launch = await spawnApp(path, ctx)
-      if (!target) return { summary: `opening ${path} in GenOffice`, detail: { app: launch } }
+      if (!target)
+        return { summary: brandText(`opening ${path} in GenOffice`), detail: { app: launch } }
       endpoint = await waitForControlEndpoint(ctx.env, APP_START_TIMEOUT_MS)
       if (!endpoint) {
         throw new CliError(
@@ -64,8 +66,8 @@ export const openCommand: CommandDef = {
     })
     return {
       summary: target
-        ? `${path}: showing ${describe(target)} in GenOffice`
-        : `opened ${path} in GenOffice`,
+        ? brandText(`${path}: showing ${describe(target)} in GenOffice`)
+        : brandText(`opened ${path} in GenOffice`),
       detail: { ...result, gui_pid: endpoint.pid },
     }
   },

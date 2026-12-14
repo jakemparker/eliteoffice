@@ -16,6 +16,7 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { asRecord, gskProxyUrl } from './shared'
 import { nativeWaf } from './native-waf'
+import { brandHomeDirName } from '@genoffice/electron-utils/brand' // EliteOffice: own state folder
 
 /** Progress event for the browser login flow. */
 export interface GskLoginProgress {
@@ -129,7 +130,7 @@ async function loginFetchChannels(): Promise<(typeof fetch)[]> {
 
 /** Override dir via GENOFFICE_AUTH_DIR (test isolation). */
 export function genofficeAuthPath(): string {
-  return join(process.env.GENOFFICE_AUTH_DIR || join(homedir(), '.genoffice'), 'auth.json')
+  return join(process.env.GENOFFICE_AUTH_DIR || join(homedir(), brandHomeDirName()), 'auth.json')
 }
 
 export interface GenofficeAuth {
