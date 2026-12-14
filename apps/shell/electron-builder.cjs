@@ -980,6 +980,11 @@ if (winSignMode) {
   }
 }
 
+// EliteOffice: sign with the fork's self-signed certificate when one is configured
+if (process.env.ELITEOFFICE_SIGN_IDENTITY) {
+  config.afterPack = './build/eliteoffice-self-sign.cjs'
+}
+
 if (updateUrl) {
   config.publish = [
     {
