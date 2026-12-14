@@ -1,17 +1,21 @@
-name: Release EliteOffice (macOS)
+name: Release EliteOffice
 
 # EliteOffice fork only. Every push to main (a merged upstream sync or a fork
-# change) builds the Apple Silicon app, signs it with the fork's self-signed
-# certificate and publishes it as the latest GitHub Release. Installed copies
-# check https://github.com/jakemparker/eliteoffice/releases/latest/download for
-# latest-mac.yml (GenOffice's own updater: on launch and every 4 hours) and
-# show the "new version" card, then restart into the update.
+# change) builds EliteOffice for Apple Silicon Macs and x64 Linux and publishes
+# both as the latest GitHub Release. Installed copies check
+# https://github.com/jakemparker/eliteoffice/releases/latest/download for
+# latest-mac.yml / latest-linux.yml (GenOffice's own updater: on launch and
+# every 4 hours), show the "new version" card and restart into the update.
+# (The file keeps its first name so manual runs keep working.)
+#
+# Run it by hand from the Actions tab with "publish" off to build and check
+# everything without releasing; the packages are then kept as run artifacts.
 #
 # Secrets (see ELITEOFFICE.md):
 #   ELITEOFFICE_SIGN_P12           base64 of the self-signed certificate (.p12)
 #   ELITEOFFICE_SIGN_P12_PASSWORD  its password
-# Every release must be signed with that same certificate: macOS refuses an
-# update signed by any other one.
+# Every Mac release must be signed with that same certificate: macOS refuses
+# an update signed by any other one. Linux packages are not signed.
 #
 # Version: GenOffice's X.Y.Z from apps/shell/package.json becomes
 # X.Y.(Z*10000 + run number), so each release is newer than the last and a
@@ -21,12 +25,17 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a GitHub Release (off = build and check only)
+        type: boolean
+        default: true
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-mac
+  group: release-eliteoffice-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -34,10 +43,29 @@ env:
   SIGN_IDENTITY: EliteOffice Self-Signed
 
 jobs:
-  release:
+  version:
     if: github.repository != 'genspark-ai/genoffice'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Version
+        id: version
+        run: |
+          BASE=$(node -p "require('./apps/shell/package.json').version")
+          IFS=. read -r MAJOR MINOR PATCH <<< "${BASE%%-*}"
+          VERSION="$MAJOR.$MINOR.$((PATCH * 10000 + GITHUB_RUN_NUMBER))"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "EliteOffice $VERSION (GenOffice $BASE, run $GITHUB_RUN_NUMBER)"
+
+  mac:
+    needs: version
     runs-on: macos-15
     timeout-minutes: 90
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,15 +90,6 @@ jobs:
       - name: Rust targets for the universal xlsx sidecar
         run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
 
-      - name: Version
-        id: version
-        run: |
-          BASE=$(node -p "require('./apps/shell/package.json').version")
-          IFS=. read -r MAJOR MINOR PATCH <<< "${BASE%%-*}"
-          VERSION="$MAJOR.$MINOR.$((PATCH * 10000 + GITHUB_RUN_NUMBER))"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "EliteOffice $VERSION (GenOffice $BASE, run $GITHUB_RUN_NUMBER)"
-
       - name: Install dependencies
         run: npm ci
 
@@ -88,7 +107,20 @@ jobs:
           security import "$RUNNER_TEMP/sign.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign >/dev/null
           security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
           rm -f "$RUNNER_TEMP/sign.p12"
+          # codesign only finds identities in keychains on the search list
+          # shellcheck disable=SC2046
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          # sign by the certificate's SHA-1, which codesign resolves even for an
+          # identity macOS does not trust (a self-signed one)
+          HASH=$(security find-certificate -c "$SIGN_IDENTITY" -Z "$KEYCHAIN" | awk '/SHA-1 hash:/ {print $3}')
+          if [ -z "$HASH" ]; then
+            echo "::error::The certificate \"$SIGN_IDENTITY\" was not found in the imported .p12"
+            security find-certificate -a "$KEYCHAIN" | grep -E 'labl|alis' || true
+            exit 1
+          fi
+          security find-identity -p codesigning "$KEYCHAIN" || true
           echo "SIGN_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+          echo "SIGN_HASH=$HASH" >> "$GITHUB_ENV"
 
       - name: Build
         run: |
@@ -100,10 +132,10 @@ jobs:
         working-directory: apps/shell
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-          ELITEOFFICE_SIGN_IDENTITY: ${{ env.SIGN_IDENTITY }}
+          ELITEOFFICE_SIGN_IDENTITY: ${{ env.SIGN_HASH }}
           ELITEOFFICE_SIGN_KEYCHAIN: ${{ env.SIGN_KEYCHAIN }}
           GENOFFICE_UPDATE_URL: ${{ env.FEED_URL }}
-        run: npx electron-builder --mac --publish never -c.extraMetadata.version=${{ steps.version.outputs.version }}
+        run: npx electron-builder --mac --publish never -c.extraMetadata.version="$VERSION"
 
       - name: Check the signature and update feed
         working-directory: apps/shell/release
@@ -111,27 +143,134 @@ jobs:
           set -euo pipefail
           APP=mac-arm64/EliteOffice.app
           codesign --verify --deep --strict "$APP"
-          codesign -dvv "$APP" 2>&1 | grep -q "Authority=$SIGN_IDENTITY"
+          codesign -dvv "$APP" > "$RUNNER_TEMP/codesign.txt" 2>&1
+          grep -q "Authority=$SIGN_IDENTITY" "$RUNNER_TEMP/codesign.txt"
           grep -q "url: $FEED_URL" "$APP/Contents/Resources/app-update.yml"
-          grep -q "^version: ${{ steps.version.outputs.version }}$" latest-mac.yml
-          ls -la
+          grep -q "^version: $VERSION$" latest-mac.yml
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "EliteOffice-$VERSION-arm64.dmg" "EliteOffice-$VERSION-arm64-mac.zip" latest-mac.yml "$RUNNER_TEMP/out/"
+          ls -la "$RUNNER_TEMP/out"
 
-      - name: Publish release
-        working-directory: apps/shell/release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          V='${{ steps.version.outputs.version }}'
-          gh release create "v$V" \
-            --target "$GITHUB_SHA" \
-            --title "EliteOffice $V" \
-            --notes "EliteOffice $V for Apple Silicon Macs, built from ${GITHUB_SHA:0:9}. Installed copies update themselves. First install: open the dmg, drag EliteOffice to Applications, then right-click it and choose Open (it is signed with the EliteOffice self-signed certificate, not an Apple Developer ID)." \
-            --latest \
-            "EliteOffice-$V-arm64.dmg" \
-            "EliteOffice-$V-arm64-mac.zip" \
-            latest-mac.yml
+      - name: Keep the packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eliteoffice-mac
+          path: ${{ runner.temp }}/out/*
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Remove the temporary keychain
         if: always()
         run: |
           if [ -n "${SIGN_KEYCHAIN:-}" ]; then security delete-keychain "$SIGN_KEYCHAIN" || true; fi
+
+  linux:
+    needs: version
+    # 22.04 keeps the glibc floor GenOffice documents (2.34+)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Packaging tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm libarchive-tools
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: |
+          npm run notices
+          npm run build:all
+          npm run native:build -w @genoffice/sheets
+
+      - name: Package
+        working-directory: apps/shell
+        env:
+          GENOFFICE_UPDATE_URL: ${{ env.FEED_URL }}
+        run: npx electron-builder --linux --publish never -c.extraMetadata.version="$VERSION"
+
+      - name: Check the packages and update feed
+        working-directory: apps/shell/release
+        run: |
+          set -euo pipefail
+          ls -la
+          APPIMAGE="EliteOffice-$VERSION.AppImage"
+          DEB="eliteoffice_${VERSION}_amd64.deb"
+          RPM="eliteoffice-$VERSION.x86_64.rpm"
+          test -f "$APPIMAGE" && test -f "$DEB" && test -f "$RPM"
+          grep -q "^version: $VERSION$" latest-linux.yml
+          grep -q "$APPIMAGE" latest-linux.yml
+          grep -q "$DEB" latest-linux.yml
+          # the deb installs as its own package under /opt/EliteOffice, with the
+          # update feed baked in and the post-install script pointed at it
+          # listings go to files first: grep -q closing a pipe early makes
+          # dpkg-deb fail with a write error under pipefail
+          dpkg-deb -f "$DEB" Package > "$RUNNER_TEMP/deb-package.txt"
+          grep -qx eliteoffice "$RUNNER_TEMP/deb-package.txt"
+          dpkg-deb -c "$DEB" > "$RUNNER_TEMP/deb-files.txt"
+          grep -q "./opt/EliteOffice/eliteoffice$" "$RUNNER_TEMP/deb-files.txt"
+          grep -q "./opt/EliteOffice/resources/app-update.yml" "$RUNNER_TEMP/deb-files.txt"
+          mkdir -p "$RUNNER_TEMP/deb" && dpkg-deb -e "$DEB" "$RUNNER_TEMP/deb"
+          grep -q '^app="/opt/EliteOffice"' "$RUNNER_TEMP/deb/postinst"
+          rpm -qp --queryformat '%{NAME}\n' "$RPM" > "$RUNNER_TEMP/rpm-name.txt"
+          grep -qx eliteoffice "$RUNNER_TEMP/rpm-name.txt"
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "$APPIMAGE" "$DEB" "$RPM" latest-linux.yml "$RUNNER_TEMP/out/"
+
+      - name: Keep the packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eliteoffice-linux
+          path: ${{ runner.temp }}/out/*
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: [version, mac, linux]
+    if: github.event_name == 'push' || inputs.publish
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Collect the packages
+        run: |
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n eliteoffice-mac -D out
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n eliteoffice-linux -D out
+          ls -la out
+
+      - name: Publish release
+        working-directory: out
+        run: |
+          cat > notes.md <<EOF
+          EliteOffice $VERSION, built from ${GITHUB_SHA:0:9}. Installed copies update themselves.
+
+          **Mac (Apple Silicon):** download \`EliteOffice-$VERSION-arm64.dmg\`, drag EliteOffice to Applications, then right-click it and choose Open the first time (it is signed with the EliteOffice self-signed certificate, not an Apple Developer ID).
+
+          **Linux (x64):** \`eliteoffice_${VERSION}_amd64.deb\` for Debian/Ubuntu (\`sudo apt install ./eliteoffice_${VERSION}_amd64.deb\`), \`eliteoffice-$VERSION.x86_64.rpm\` for Fedora/RHEL/openSUSE, or \`EliteOffice-$VERSION.AppImage\` for any distro (\`chmod +x\`, then run it). The deb and AppImage update themselves; the rpm is upgraded by installing the next one.
+
+          The \`.zip\` and \`latest-*.yml\` files are for the updater.
+          EOF
+          gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "EliteOffice $VERSION" \
+            --notes-file notes.md \
+            --latest \
+            "EliteOffice-$VERSION-arm64.dmg" \
+            "EliteOffice-$VERSION-arm64-mac.zip" \
+            latest-mac.yml \
+            "EliteOffice-$VERSION.AppImage" \
+            "eliteoffice_${VERSION}_amd64.deb" \
+            "eliteoffice-$VERSION.x86_64.rpm" \
+            latest-linux.yml

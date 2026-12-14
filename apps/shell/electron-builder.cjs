@@ -984,6 +984,8 @@ if (winSignMode) {
 if (process.env.ELITEOFFICE_SIGN_IDENTITY) {
   config.afterPack = './build/eliteoffice-self-sign.cjs'
 }
+// EliteOffice: Linux packages install as `eliteoffice`, beside GenOffice
+require('./build/eliteoffice-linux.cjs').applyEliteOfficeLinux(config, join(__dirname, 'build'))
 
 if (updateUrl) {
   config.publish = [

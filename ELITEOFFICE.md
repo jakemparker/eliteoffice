@@ -32,9 +32,11 @@ git fetch upstream && git merge upstream/main
 
 ## Releases and auto-update
 
-`.github/workflows/release-mac.yml` runs on every push to `main`. It builds the Apple Silicon app, signs it
-with the EliteOffice self-signed certificate and publishes a GitHub Release (dmg, zip and
-`latest-mac.yml`). Installed copies use GenOffice's own updater pointed at
+`.github/workflows/release-mac.yml` runs on every push to `main`. It builds the Apple Silicon app (signed
+with the EliteOffice self-signed certificate) and the x64 Linux AppImage, deb and rpm (installed as
+`eliteoffice` under `/opt/EliteOffice`, see `apps/shell/build/eliteoffice-linux.cjs`), then publishes them
+as one GitHub Release with `latest-mac.yml` and `latest-linux.yml`. Run it by hand with "publish" off to
+build and check without releasing. Installed copies use GenOffice's own updater pointed at
 `https://github.com/jakemparker/eliteoffice/releases/latest/download`: on launch and every 4 hours they
 check for a newer version, show the "A new version is available" card, download it and restart into it.
 
