@@ -2785,8 +2785,8 @@ export function SettingsModal({
                   label={t('setGithub')}
                   value={
                     githubStars === null
-                      ? 'github.com/genspark-ai/genoffice'
-                      : `github.com/genspark-ai/genoffice · ★ ${formatStars(githubStars)}`
+                      ? 'github.com/jakemparker/eliteoffice' // EliteOffice
+                      : `github.com/jakemparker/eliteoffice · ★ ${formatStars(githubStars)}`
                   }
                   action={
                     <button
