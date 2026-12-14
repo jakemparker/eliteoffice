@@ -38,6 +38,9 @@ export function catalogErrorStatus(error: unknown): CliModelCatalogStatus {
   const kind = (error as { kind?: unknown } | null)?.kind
   if (kind === 'not-installed') return 'not-installed'
   if (kind === 'signed-out') return 'signed-out'
+  // any other kind of CLI error was already classified: its message may quote
+  // the program's own output, which must not read as missing or signed out
+  if (typeof kind === 'string') return 'error'
   const message = error instanceof Error ? error.message : String(error)
   // Codex reports through plain errors
   if (/ENOENT|not found|could not be found|not installed/i.test(message)) return 'not-installed'

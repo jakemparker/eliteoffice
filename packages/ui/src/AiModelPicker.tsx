@@ -80,8 +80,9 @@ export function AiModelPicker({
   const current = settings ? aiModelPickerSelection(settings) : null
   const sameGroup = (g: { id: string; endpoint?: string | undefined }) =>
     g.id === current?.provider && (g.id !== 'custom' || g.endpoint === current?.endpoint)
-  // a signed-out program is listed but cannot run the current selection
-  const currentUsable = groups.some((g) => sameGroup(g) && !g.signedOut)
+  // a signed-out program is still the active one: the chip keeps naming its
+  // model, and its group in the list says it needs a sign-in
+  const currentUsable = groups.some(sameGroup)
 
   const toggle = () => {
     if (!open) {

@@ -370,6 +370,8 @@ function AiModelPane({ t }: { t: TFunc }) {
   const [testResult, setTestResult] = useState<{ ok: boolean; error?: string } | null>(null)
   /** free-typed value of the output-cap field; committed (and clamped) on blur */
   const [maxTokensDraft, setMaxTokensDraft] = useState<string | null>(null)
+  /** EliteOffice: text in the "type a model id" box while it has focus */
+  const [typedModelDraft, setTypedModelDraft] = useState<string | null>(null)
 
   const refreshCodexModels = useCallback(async (cliPath = '', selectedModel = '') => {
     if (!window.aiOffice.getCodexModels) return
@@ -874,10 +876,15 @@ function AiModelPane({ t }: { t: TFunc }) {
             id="set-ai-model-typed"
             className="set-input"
             type="text"
-            value={meta.models.includes(config.model) ? '' : config.model}
+            value={typedModelDraft ?? (meta.models.includes(config.model) ? '' : config.model)}
             placeholder="model-id"
             spellCheck={false}
-            onChange={(e) => updateConfig({ model: e.target.value.trim() })}
+            onChange={(e) => {
+              // keep what is typed even when it matches a listed id
+              setTypedModelDraft(e.target.value)
+              updateConfig({ model: e.target.value.trim() })
+            }}
+            onBlur={() => setTypedModelDraft(null)}
           />
         </div>
       ) : null}

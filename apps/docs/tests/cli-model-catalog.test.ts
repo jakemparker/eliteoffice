@@ -125,5 +125,9 @@ describe('CLI model catalog', () => {
     expect(catalogErrorStatus(new Error('spawn codex ENOENT'))).toBe('not-installed')
     expect(catalogErrorStatus(new Error('Not logged in. Run codex login'))).toBe('signed-out')
     expect(catalogErrorStatus(new Error('boom'))).toBe('error')
+    // a classified CLI failure is not re-read from its message
+    expect(
+      catalogErrorStatus(Object.assign(new Error('config not found'), { kind: 'failed' })),
+    ).toBe('error')
   })
 })
