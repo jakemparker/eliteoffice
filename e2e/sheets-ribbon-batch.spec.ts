@@ -9,8 +9,14 @@ import { launchShell, closeAndSaveVideo, waitForPageWithUrl, screenshotPath } fr
 /// A narrow window folds ribbon groups into one button (Excel's ribbon
 /// scaling); open the control's group first when it is folded away.
 async function reveal(sheets: Page, control: Locator): Promise<Locator> {
-  if (await control.isVisible()) return control
-  await sheets.locator('.ribbon-group', { has: control }).locator('.ribbon-group-fold').click()
+  const fold = sheets.locator('.ribbon-group', { has: control }).locator('.ribbon-group-fold')
+  // a tab just opened shows its groups whole for a moment before the ribbon
+  // fits them to the width: look only after it has had time to fold them
+  await expect(async () => {
+    await sheets.waitForTimeout(300)
+    if (!(await control.isVisible())) await fold.click({ timeout: 1_000 })
+    await expect(control).toBeVisible({ timeout: 1_000 })
+  }).toPass({ timeout: 15_000 })
   return control
 }
 
