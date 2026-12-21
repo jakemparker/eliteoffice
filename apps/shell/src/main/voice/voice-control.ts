@@ -32,7 +32,7 @@ import {
   resolveAiSettings,
 } from '@genoffice/ai-provider'
 import { gskApiKey } from '@genoffice/ai-search'
-import { getUiLang } from '@genoffice/i18n'
+import { brandName, getUiLang } from '@genoffice/i18n'
 import type { OpenDocumentTab } from '../../shared/tabs-api'
 import {
   VOICE_CHANNELS,
@@ -1681,7 +1681,9 @@ function outsideTools(): VoiceTool[] {
         ) {
           if (await screenAllowedNow()) {
             throw new Error(
-              'GenOffice was allowed to see the screen after it started, which counts from its next start: the user restarts GenOffice.',
+              brandName(
+                'GenOffice was allowed to see the screen after it started, which counts from its next start: the user restarts GenOffice.',
+              ),
             )
           }
           const again = await askedBefore('ScreenCapture')
@@ -1695,9 +1697,11 @@ function outsideTools(): VoiceTool[] {
             )
             .catch(() => undefined)
           throw new Error(
-            again
-              ? 'GenOffice is still not allowed to see the screen after it was asked for before. System Settings is open at Screen Recording: if GenOffice is off there, the user turns it on; if it is already on, the user removes GenOffice from the list with the minus button and adds it again. Then the user restarts GenOffice.'
-              : 'GenOffice is not allowed to see the screen yet. System Settings is open at Screen Recording: the user turns GenOffice on there and restarts GenOffice.',
+            brandName(
+              again
+                ? 'GenOffice is still not allowed to see the screen after it was asked for before. System Settings is open at Screen Recording: if GenOffice is off there, the user turns it on; if it is already on, the user removes GenOffice from the list with the minus button and adds it again. Then the user restarts GenOffice.'
+                : 'GenOffice is not allowed to see the screen yet. System Settings is open at Screen Recording: the user turns GenOffice on there and restarts GenOffice.',
+            ),
           )
         }
         // a page or an application opened a moment ago is still loading
@@ -1768,9 +1772,11 @@ async function notAllowed(error: unknown): Promise<never> {
   const again = await askedBefore('Accessibility')
   await requestAccessibility()
   throw new Error(
-    again
-      ? 'GenOffice is still not allowed to read other applications after it was asked for before. Under Privacy & Security > Accessibility: if GenOffice is off, the user turns it on; if it is already on, the user removes GenOffice from the list with the minus button and adds it again. Then the user restarts GenOffice. look_screen may still work.'
-      : 'GenOffice is not allowed to read other applications yet: the user turns GenOffice on under Privacy & Security > Accessibility and restarts GenOffice. look_screen may still work.',
+    brandName(
+      again
+        ? 'GenOffice is still not allowed to read other applications after it was asked for before. Under Privacy & Security > Accessibility: if GenOffice is off, the user turns it on; if it is already on, the user removes GenOffice from the list with the minus button and adds it again. Then the user restarts GenOffice. look_screen may still work.'
+        : 'GenOffice is not allowed to read other applications yet: the user turns GenOffice on under Privacy & Security > Accessibility and restarts GenOffice. look_screen may still work.',
+    ),
     { cause: error },
   )
 }
@@ -1905,9 +1911,14 @@ function showDocumentTool(): VoiceTool {
         .toLowerCase()
       const front = deps!.activeTab()
       // the application's own name is not a document's
-      if (!wanted || wanted === 'genoffice' || front?.title.toLowerCase() === wanted) {
+      if (
+        !wanted ||
+        wanted === 'genoffice' ||
+        wanted === 'eliteoffice' ||
+        front?.title.toLowerCase() === wanted
+      ) {
         deps!.showWindow()
-        return JSON.stringify({ summary: `Showing ${front?.title || 'GenOffice'}` })
+        return JSON.stringify({ summary: `Showing ${front?.title || brandName('GenOffice')}` })
       }
       const tabs = await deps!.documents()
       const tab =
@@ -3430,7 +3441,9 @@ async function runCommand(text: string, asrMs: number, files: VoiceFile[]): Prom
                     : '') +
                   'the menu commands and the screen are there too.'
                 : ownPage
-                  ? "No document is in front: the window shows one of GenOffice's own pages (its home page, its settings), and the screenshot shows which. Whatever is on it (a recent file, a template, a setting, a button) is worked with click_screen, type_text and press_key."
+                  ? brandName(
+                      "No document is in front: the window shows one of GenOffice's own pages (its home page, its settings), and the screenshot shows which. Whatever is on it (a recent file, a template, a setting, a button) is worked with click_screen, type_text and press_key.",
+                    )
                   : 'No document is open.',
               sheet: '',
             },

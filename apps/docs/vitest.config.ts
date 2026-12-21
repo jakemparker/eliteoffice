@@ -21,6 +21,8 @@ export default defineConfig({
       '@genoffice/electron-utils/headless-export': local(
         '../../packages/electron-utils/src/headless-export.ts',
       ),
+      // EliteOffice: imported by default-save-dir
+      '@genoffice/electron-utils/brand': local('../../packages/electron-utils/src/brand.ts'),
       '@genoffice/electron-utils/atomic-write': local(
         '../../packages/electron-utils/src/atomic-write.ts',
       ),
