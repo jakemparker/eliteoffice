@@ -1,10 +1,12 @@
-/* Per-app accent (word-blue family) + markdown-only tokens.
+/* Per-app accent + markdown-only tokens.
  * Chrome tokens (surface/text/border/…, AI panel --color-*) come from
  * @genoffice/ui/tokens.css; nothing here may shadow those names. */
 :root {
-  --accent: #185abd;
-  --accent-dark: #124a9e;
-  --accent-soft: #e8f1fb;
+  /* the Markdown app icon's violet (shell tab), so toggled controls and the
+     icon read as one colour */
+  --accent: #8b5cf6;
+  --accent-dark: #764ed1;
+  --accent-soft: #f2edfe;
   --word-blue: var(--accent);
 
   --md-link: #0a69da;
@@ -44,9 +46,10 @@
 }
 
 [data-theme='dark'] {
-  --accent: #4a9eff;
-  --accent-dark: #3a8eef;
-  --accent-soft: #1e3a5f;
+  /* the app icon's violet, a step lighter so it carries on the dark chrome */
+  --accent: #a78bfa;
+  --accent-dark: #9577ee;
+  --accent-soft: #302760;
 
   --md-link: #4a9eff;
   --md-code-bg: #23272e;
@@ -81,9 +84,9 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']):not([data-theme='dark']) {
-    --accent: #4a9eff;
-    --accent-dark: #3a8eef;
-    --accent-soft: #1e3a5f;
+    --accent: #a78bfa;
+    --accent-dark: #9577ee;
+    --accent-soft: #302760;
 
     --md-link: #4a9eff;
     --md-code-bg: #23272e;
@@ -207,9 +210,9 @@ button {
    theme re-scopes the paper's ink to the light values, so body copy, code,
    tables and links read as on the light theme. Dark behaves as Follow. */
 html[data-doc-theme='light'] .doc-page {
-  --accent: #185abd;
-  --accent-dark: #124a9e;
-  --accent-soft: #e8f1fb;
+  --accent: #8b5cf6;
+  --accent-dark: #764ed1;
+  --accent-soft: #f2edfe;
   --surface: #ffffff;
   --border: #e3e6ea;
   --border-strong: #d9d9d9;
@@ -643,10 +646,6 @@ html.markdown-graph-open .ribbon-tabs {
   background: var(--border);
   /* 2px matches the groups' vertical padding — same inset as docs/slides */
   margin: 2px 6px;
-}
-
-.rb-spacer {
-  flex: 1;
 }
 
 /* ---- quick-access buttons (save / undo / redo), same as the docs QAT ---- */
@@ -1309,16 +1308,6 @@ html.markdown-graph-open .ribbon-tabs {
   font-family: var(--gs-font-sans);
 }
 
-/* Boundary between the restored transcript and the live turn */
-.ai-history-sep {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 30px;
-  font-size: 14px;
-  color: var(--text-tertiary);
-}
-
 .ai-chat-empty {
   margin-top: 36px;
   padding: 0 10px;
@@ -1404,9 +1393,11 @@ html.markdown-graph-open .ribbon-tabs {
   white-space: normal;
 }
 
+/* an error reply: the shared AI error red at the 13px the other editors use */
 .ai-msg-error {
   border-color: var(--md-error-border);
-  color: var(--md-error);
+  color: var(--ai-error);
+  font-size: 13px;
 }
 
 .ai-md p,
@@ -1453,192 +1444,6 @@ html.markdown-graph-open .ribbon-tabs {
   color: var(--color-text-secondary);
   font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 14px;
-}
-
-/* Collapsible tool-activity group (ported from docs) */
-.ai-work-group {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  margin-top: 12px;
-}
-
-.ai-msg-assistant .ai-work-group:first-child,
-.ai-work-group:only-child {
-  margin-top: 0;
-}
-
-.ai-work-group-summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 0;
-  margin: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-  user-select: none;
-  font-family: inherit;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--color-text-tertiary);
-  transition: color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ai-work-group-summary:hover {
-  color: var(--color-text-secondary);
-}
-
-.ai-work-group-summary:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--md-focus-ring);
-  border-radius: 4px;
-}
-
-.ai-work-group-summary.running {
-  color: var(--color-text-secondary);
-}
-
-.ai-work-group-summary.running .ai-work-group-label {
-  animation: ai-summary-pulse 1500ms linear infinite;
-}
-
-@keyframes ai-summary-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
-
-.ai-work-group-body {
-  align-self: stretch;
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ai-work-group-body.open {
-  grid-template-rows: 1fr;
-}
-
-.ai-work-group-body-inner {
-  overflow: hidden;
-  min-height: 0;
-  padding: 0 0 0 8px;
-  transition: padding 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ai-work-group-body.open .ai-work-group-body-inner {
-  padding: 4px 0 8px 8px;
-}
-
-/* Step rows inside the group: 20px icon slot + 1px connector */
-.ai-step-row {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 8px 0;
-  color: var(--color-text-tertiary);
-  animation: ai-row-ease-in 320ms ease-out;
-}
-
-.ai-step-row:not(:last-child) {
-  padding-bottom: 16px;
-}
-
-.ai-step-row:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  left: 9.5px;
-  top: 32px;
-  bottom: -4px;
-  width: 1px;
-  background: var(--color-border-default);
-}
-
-.ai-step-icon {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text-tertiary);
-}
-
-.ai-step-icon.done {
-  color: var(--color-text-secondary);
-}
-
-.ai-step-icon.error {
-  color: var(--md-error);
-}
-
-.ai-step-icon.running svg {
-  animation: ai-hourglass-flip 1.8s ease-in-out infinite;
-}
-
-@keyframes ai-hourglass-flip {
-  0%,
-  12% {
-    transform: rotate(0);
-  }
-  44%,
-  56% {
-    transform: rotate(180deg);
-  }
-  88%,
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-.ai-step-content {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 1px;
-}
-
-.ai-step-title {
-  font-size: 14px;
-  line-height: 1.3;
-  color: var(--color-text-secondary);
-  text-align: left;
-  background: none;
-  border: none;
-  padding: 0;
-  margin: 0;
-  font-family: inherit;
-}
-
-.ai-step-title.clickable {
-  cursor: pointer;
-  transition: color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ai-step-title.clickable:hover {
-  color: var(--text-primary);
-}
-
-.ai-step-title.clickable:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--md-focus-ring);
-  border-radius: 4px;
-}
-
-/* Step detail opens instantly, no animation */
-.ai-step-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
 }
 
 /* ---- interactive mind map card (generate_mindmap) ---- */
@@ -1806,101 +1611,11 @@ html.markdown-graph-open .ribbon-tabs {
   stroke: var(--color-ai-action);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ai-step-row,
-  .ai-step-icon.running svg,
-  .ai-work-group-summary.running .ai-work-group-label {
-    animation: none;
-  }
-}
-
-/* Running tool row: two grow/shrink brand dots */
-.ai-tool-chip-spinner {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 12px;
-}
-
-.ai-tool-chip-spinner::before,
-.ai-tool-chip-spinner::after {
-  content: '';
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--color-brand-secondary);
-}
-
-.ai-tool-chip-spinner::before {
-  animation: ai-tool-dot-grow 2s infinite;
-}
-
-.ai-tool-chip-spinner::after {
-  animation: ai-tool-dot-shrink 2s infinite;
-}
-
-@keyframes ai-tool-dot-grow {
-  0%,
-  100% {
-    transform: scale(0.333);
-    opacity: 0.45;
-  }
-  50% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-@keyframes ai-tool-dot-shrink {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(0.333);
-    opacity: 0.45;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ai-tool-chip-spinner::before,
-  .ai-tool-chip-spinner::after {
-    animation: none;
-    opacity: 0.65;
-  }
-}
-
 /* Elapsed run time next to the typing indicator */
 .ai-typing-row {
   display: inline-flex;
   align-items: baseline;
   gap: 8px;
-}
-
-/* caret: text glyph right after the label, always visible, rotates open */
-.ai-tool-chip-caret {
-  margin-left: 4px;
-  opacity: 0.7;
-  display: inline-block;
-  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ai-tool-chip-caret.open {
-  transform: rotate(90deg);
-}
-
-/* stream rows ease in */
-@keyframes ai-row-ease-in {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 /* expanded step detail: subtle gray card, no border */
@@ -2082,8 +1797,8 @@ html.markdown-graph-open .ribbon-tabs {
 }
 
 .ai-msg-tool-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 .ai-msg-tool-btn:hover {
@@ -2098,187 +1813,6 @@ html.markdown-graph-open .ribbon-tabs {
 .ai-msg-tool-btn:active {
   filter: brightness(0.88);
   transform: scale(0.98);
-}
-
-/* Version snapshots footer (same as docs) */
-.ai-versions {
-  border-top: 1px solid var(--border);
-  padding: 8px 14px 10px;
-  max-height: 150px;
-  overflow-y: auto;
-}
-
-.ai-versions-title {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--text-dim);
-  margin-bottom: 4px;
-}
-
-.ai-version-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  padding: 4px 8px;
-  margin: 0 -8px;
-  border-radius: 6px;
-}
-
-.ai-version-row:hover {
-  background: var(--hover);
-}
-
-.ai-version-label {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  overflow: hidden;
-  white-space: nowrap;
-  color: var(--text);
-  min-width: 0;
-}
-
-.ai-version-label > :last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ai-version-time {
-  flex-shrink: 0;
-  font-size: 11px;
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-}
-
-.ai-version-rollback {
-  flex-shrink: 0;
-  border: none;
-  background: none;
-  color: var(--word-blue);
-  font-size: 12px;
-  padding: 2px 8px;
-  border-radius: 5px;
-  cursor: pointer;
-}
-
-.ai-version-rollback:hover {
-  background: var(--active-bg);
-}
-
-.ai-version-rollback:disabled {
-  color: var(--text-dim);
-  cursor: default;
-  background: none;
-}
-
-/* Composer floats over the chat scroll area — no top border (agent-shell §4.6) */
-.ai-composer {
-  border-top: none;
-  padding: 8px 12px 12px;
-  background: var(--color-bg-page);
-  font-family: var(--gs-font-sans);
-}
-
-/* composer card — 16px radius, default border, production float shadow */
-.ai-input-box {
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-16);
-  background: var(--color-bg-page);
-  box-shadow: 0 6px 30px var(--md-shadow-soft);
-  transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-/* textarea: 16px / 24px fixed line-height, same text spec as the slides
- * composer; auto-grow band (resting height matches the other AI panels) */
-.ai-input-box textarea {
-  display: block;
-  width: 100%;
-  resize: none;
-  border: none;
-  background: none;
-  border-radius: var(--radius-16) var(--radius-16) 0 0;
-  padding: 12px 14px 4px;
-  font-size: 14px;
-  font-family: inherit;
-  line-height: 24px;
-  outline: none;
-  color: var(--color-text-primary);
-  min-height: 64px;
-  max-height: 147px;
-  overflow-y: auto;
-}
-
-.ai-input-box textarea::placeholder {
-  color: var(--color-text-tertiary);
-}
-
-.ai-input-footer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px 8px 10px;
-}
-
-.ai-input-hint {
-  font-size: var(--text-caption);
-  color: var(--color-text-tertiary);
-  user-select: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* icon-only enter key: transparent button chrome, visuals come from brand-supplied PNGs
- * (gray arrow = disabled, black arrow = enabled), 36×36, same as the other AI panels */
-.ai-send-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  margin-left: auto;
-  flex-shrink: 0;
-  border: none;
-  border-radius: 35%;
-  background: transparent;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.ai-send-btn img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.ai-send-btn:hover:not(:disabled) {
-  filter: brightness(0.92);
-}
-
-.ai-send-btn:active:not(:disabled) {
-  filter: brightness(0.88);
-  transform: scale(0.98);
-}
-
-.ai-send-btn:disabled {
-  cursor: default;
-}
-
-/* Stop button while generating: brand-supplied art (white square on black), transparent button chrome */
-.ai-send-btn.ai-stop-btn {
-  background: transparent;
-}
-
-.ai-send-btn.ai-stop-btn:hover {
-  filter: brightness(0.92);
 }
 
 /* ── pdfjs text layer (select/copy); structure requirements per pdfjs TextLayer ── */
@@ -2919,14 +2453,6 @@ div.tiptap-mathematics-render {
   font-size: 11.5px;
   color: var(--accent-dark);
   font-weight: 500;
-}
-
-.ai-scope-hint::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
 }
 
 .ai-scope-hint .ai-scope-label,
@@ -3688,6 +3214,9 @@ div.tiptap-mathematics-render {
   position-visibility: anchors-visible;
   z-index: 30;
   min-width: 190px;
+  /* a long list of user themes scrolls inside the menu */
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
   padding: 5px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -3695,7 +3224,8 @@ div.tiptap-mathematics-render {
   box-shadow: var(--md-page-shadow);
 }
 
-.md-theme-item {
+.md-theme-item,
+.md-theme-action {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3713,7 +3243,8 @@ div.tiptap-mathematics-render {
   white-space: nowrap;
 }
 
-.md-theme-item:hover {
+.md-theme-item:hover,
+.md-theme-action:hover {
   background: var(--surface-subtle);
 }
 
@@ -3724,6 +3255,20 @@ div.tiptap-mathematics-render {
 
 .md-theme-check {
   font-size: 12px;
+}
+
+/* user themes (#3170): a labelled group after the built-in ones, then the folder item */
+.md-theme-section {
+  padding: 8px 10px 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.md-theme-sep {
+  height: 1px;
+  margin: 5px 4px;
+  background: var(--border);
 }
 
 /* ---- backlinks panel ---- */
@@ -3890,4 +3435,455 @@ div.tiptap-mathematics-render {
   justify-content: center;
   font-size: 13px;
   color: var(--text-muted);
+}
+
+/* ================= Pages-flavoured chrome =================
+ * The same pass the Docs and Sheets ribbons got: a flat band instead of the
+ * raised card, grey glyphs with small grey captions, one 1.15px line on every
+ * glyph, and quiet rules. Colours come from the shared --toolbar-* tokens.
+ * stroke-width is in viewBox units: 1.15px x canvas / rendered size.
+ * The band holds the four forms the Docs, Sheets and Slides ribbons hold, on
+ * the suite's row lines (band 39 -> 119). Two lines carry everything that
+ * stands in two rows: the glyph line (66.5) and the caption line (92). A big
+ * button's glyph and caption are on them, and so are both rows of the format
+ * cluster and of a pair of small captioned buttons. A three-row column of
+ * small buttons is centred on the band (59, 79, 99), as the rules between
+ * groups are.
+ * Kept in step with the HTML app's section of the same name. */
+
+.ribbon {
+  border-bottom-color: var(--toolbar-hairline);
+  /* toolbar text keeps macOS' native smoothing, as on the Docs ribbon: the
+     app-wide grayscale `antialiased` drew captions visibly thinner */
+  -webkit-font-smoothing: auto;
+}
+
+/* band 39 -> 119 under the quick-access row, as in Docs */
+.ribbon-body {
+  margin: 0 8px 2px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* text boxes took the browser's Arial instead of the interface font */
+.ribbon input {
+  font-family: inherit;
+}
+
+/* ---- quick-access row ---- */
+.ribbon-tabs .qa-btn {
+  border-radius: 5px;
+  font-size: 13px;
+}
+
+.ribbon-tabs .qa-btn:not(:disabled) {
+  color: var(--toolbar-ink);
+}
+
+/* a command name is a caption: the label grey, not the glyph's darker ink */
+.ribbon-tabs :is(.qa-save-as, .qa-name-with-ai):not(:disabled) {
+  color: var(--toolbar-label);
+}
+
+/* 16px glyphs on the ribbon's 1.15px line (24- and 16-unit canvases) */
+.ribbon-tabs .qa-btn svg[viewBox='0 0 24 24'] {
+  stroke-width: 1.725;
+}
+
+.ribbon-tabs .qa-btn svg[viewBox='0 0 16 16'] {
+  stroke-width: 1.15;
+}
+
+/* ---- big buttons: the Docs ribbon's two lines ----
+ * 3px pad, a 28px glyph plate, 5px, then a two-line caption block of 13px
+ * lines: 65px in all. A caption here is always one line, so centred on the
+ * band the glyph and its caption stood 6.5px above the band's middle, and
+ * above the rules between groups. The button stands 3px lower: its glyph on
+ * 66.5, its caption on 92, and the two-row stacks keep to those two lines. */
+.ribbon-body .rb-big {
+  position: relative;
+  top: 3px;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  color: var(--toolbar-label);
+}
+
+.ribbon-body .rb-big > span:not(.rb-big-icon) {
+  min-height: 26px;
+  font-size: 11px;
+  line-height: 13px;
+  word-break: keep-all;
+}
+
+.ribbon-body .rb-big-icon {
+  flex: 0 0 auto;
+  height: 28px;
+  border-radius: 5px;
+  color: var(--toolbar-ink);
+}
+
+/* a big button hovers and presses as on the Docs band: the plate is the
+   glyph row, not the whole button (the AI entries tinted all of it) */
+.ribbon-body .rb-big.ai-entry:hover:not(:disabled),
+.ribbon-body .rb-big.ai-entry.active {
+  background: transparent;
+  color: var(--toolbar-label);
+}
+
+.ribbon-body .rb-big:hover:not(:disabled) .rb-big-icon {
+  background: var(--toolbar-hover);
+}
+
+/* on: a view that is showing, a menu that is open */
+.ribbon-body .rb-big.active .rb-big-icon {
+  background: var(--toolbar-pressed);
+}
+
+/* a command glyph on a big button: 22px on the 1.15px line */
+.ribbon-body .rb-big-icon > svg[viewBox='0 0 16 16'] {
+  width: 22px;
+  height: 22px;
+  stroke-width: 0.84;
+}
+
+/* the chevron of a big button that opens a menu: 8px, beside the glyph on the
+   same plate, in the caption's grey */
+.ribbon-body .rb-big-icon > .rb-caret-svg {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+  color: var(--toolbar-label);
+}
+
+/* The Genspark mark is a solid brand badge, not a line glyph: in the grey
+   glyph ink it read as a disabled control, and at the line glyphs' size it
+   outweighs their ~14px of ink. Full-strength text ink, one size down. */
+.ribbon-body .rb-big.ai-entry .rb-big-icon > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--text);
+}
+
+/* the AI glyph wrapper keeps its 28px width; its height follows the glyph */
+.ribbon-body .rb-big-icon > .ai-feature-icon {
+  height: auto;
+}
+
+/* the AI feature glyphs fill their 24-unit grid edge to edge: 19px sits level
+   with a padded 22px glyph; a 16-unit glyph in the same slot is drawn at 22px */
+.ribbon-body .ai-feature-icon > svg[viewBox='0 0 24 24'] {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.45;
+}
+
+.ribbon-body .ai-feature-icon > svg[viewBox='0 0 16 16'] {
+  width: 22px;
+  height: 22px;
+  stroke-width: 0.84;
+}
+
+/* ---- icon buttons: 22px plates (a row of the format cluster), 18px glyphs ---- */
+.ribbon-body .ribbon-group-items {
+  gap: 3px;
+}
+
+.ribbon-body .rb-btn {
+  height: 22px;
+  border-radius: 5px;
+  color: var(--toolbar-ink);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.ribbon-body .rb-btn:hover:not(:disabled) {
+  background: var(--toolbar-hover);
+}
+
+.ribbon-body .rb-btn:disabled {
+  opacity: 0.35;
+}
+
+.ribbon-body .rb-btn > svg[viewBox='0 0 16 16'] {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.02;
+}
+
+/* a child that pins its own stroke escapes the size-based weight above;
+   deliberately finer interior strokes (fractional values under 1) stay */
+.ribbon-body
+  :is(.rb-btn, .rb-small, .rb-big-icon)
+  > svg
+  :is([stroke-width='1'], [stroke-width='1.4'], [stroke-width='1.5']),
+.ribbon-body .ai-feature-icon > svg :is([stroke-width='1'], [stroke-width='1.5']) {
+  stroke-width: inherit;
+}
+
+/* the bold glyph: 600 beside the 1.15px line glyphs, 700 read as a blot */
+.ribbon-body .rb-btn b {
+  font-weight: 600;
+}
+
+/* The highlight glyph is a swatch of the mark itself (the browser's own
+   Mark / MarkText pair, the same in both themes). Its text drew in pure
+   black beside the grey glyphs: mixed toward the swatch it weighs as much
+   as they do, and it stays legible on the swatch when the button is on. */
+.ribbon-body .rb-btn mark {
+  color: color-mix(in srgb, marktext 62%, mark);
+}
+
+/* a toggled-on control is filled with the app accent, glyph in white */
+.ribbon-body .rb-btn.active,
+.ribbon-body .rb-btn.active:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--md-on-accent);
+}
+
+/* ---- the format cluster: a Home tab's two icon rows ----
+ * Two 22px rows on the glyph line and the caption line (66.5 and 92, 25.5px
+ * apart), as the font group of the Docs, Sheets and Slides Home tabs: the
+ * second row of glyphs runs level with the big buttons' captions. The 47.5px
+ * stack is centred on the band; half a pixel over it sets the rows on whole
+ * device pixels. The block-style field takes what the list buttons leave of
+ * the top row, so both rows end together. */
+.ribbon-body .rb-rows {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3.5px;
+  padding-top: 0.5px;
+}
+
+.ribbon-body .rb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.ribbon-body .rb-row > .rb-style.gs-dd {
+  flex: 1 1 0;
+  min-width: 84px;
+}
+
+.ribbon-body .rb-row .rb-style .gs-dd-btn {
+  width: 100%;
+}
+
+/* ---- small captioned buttons, stacked ----
+ * The Docs ribbon's secondary form: a 16px glyph, 5px, an 11px caption.
+ * Three to a column are 20px rows with no gap (lines 59, 79, 99). A pair is
+ * two 22px rows on the big buttons' own lines (glyph 66.5, caption 92), laid
+ * out as the format cluster's rows are. */
+.ribbon-body .rb-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+}
+
+.ribbon-body .rb-col.rb-pair {
+  gap: 3.5px;
+  padding-top: 0.5px;
+}
+
+.ribbon-body .rb-small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  height: 20px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--toolbar-label);
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ribbon-body .rb-pair > .rb-small {
+  height: 22px;
+}
+
+.ribbon-body .rb-small > svg[viewBox='0 0 16 16'] {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: var(--toolbar-ink);
+  stroke-width: 1.15;
+}
+
+.ribbon-body .rb-small:hover:not(:disabled) {
+  background: var(--toolbar-hover);
+}
+
+/* on: a pane that is showing, a switch that is set */
+.ribbon-body .rb-small.active {
+  background: var(--toolbar-pressed);
+}
+
+.ribbon-body .rb-small:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ---- the block-style field: one flat rounded field, hairline border ---- */
+.ribbon-body .rb-style .gs-dd-btn {
+  height: 22px;
+  border-color: var(--toolbar-field-border);
+  border-radius: 5px;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 12px;
+}
+
+/* dropdown chevron: 8px on a 1px line */
+.ribbon-body .rb-style .gs-dd-caret svg {
+  width: 8px;
+  height: 8px;
+}
+
+.ribbon-body .rb-style .gs-dd-caret path {
+  stroke-width: 3;
+}
+
+/* ---- groups stand apart by space ----
+ * The same flexible cell as on the Docs ribbon: 24px ink to ink (a 16px cell
+ * plus the 4px each group pads) where the band has room, never under 16px,
+ * with the rule in the middle of the cell and as tall as two icon rows
+ * (6px in from the band's content edge). The cells are the only thing on the
+ * row that may shrink, so a band short of room gives up spacing first. */
+.ribbon-body > .rb-sep {
+  flex: 0 1 16px;
+  width: auto;
+  min-width: 8px;
+  margin: 6px 0;
+  background: linear-gradient(var(--toolbar-divider), var(--toolbar-divider)) center / 1px 100%
+    no-repeat;
+}
+
+/* ---- no scrollbar under the band: edge arrows instead ----
+ * (@genoffice/ui ribbon-edge-scroll). The collapse chevron owns the band's
+ * bottom corner on the side the band ends, so the arrow's plate stands just
+ * inside it instead of under it. */
+.ribbon > .ribbon-edge-end:dir(ltr),
+.ribbon > .ribbon-edge-start:dir(rtl) {
+  width: 62px;
+  padding-right: 26px;
+}
+
+.ribbon > .ribbon-collapse-btn {
+  border-radius: 5px;
+  color: var(--toolbar-label);
+}
+
+.ribbon > .ribbon-collapse-btn:hover {
+  background: var(--toolbar-hover);
+}
+
+/* ---- a band short of room (components/ribbon-fit.ts) ----
+ * The ladder of the Docs and Sheets ribbons, one class on the band per step,
+ * each set only while the band would otherwise scroll: spacing gives first,
+ * then the small captions, then the big ones, and only then the band scrolls
+ * under its edge arrows. Only horizontal values change, so the band keeps its height and
+ * every row line stays where it is. */
+
+/* step 1, tight: the band's inset, the big buttons' side padding, the gaps in
+   a group and the icon plates (28 -> 24px around the same 18px glyph) */
+.ribbon-body.ribbon-tight {
+  padding-inline: 6px;
+}
+
+.ribbon-body.ribbon-tight .rb-big {
+  padding-inline: 5px;
+}
+
+.ribbon-body.ribbon-tight .ribbon-group-items {
+  gap: 2px;
+}
+
+.ribbon-body.ribbon-tight .rb-btn {
+  min-width: 24px;
+  padding-inline: 3px;
+}
+
+/* step 2, small-bare: the small buttons stand as their glyphs alone. Their
+   captions stay in the DOM and the accessibility tree, and data-tip still
+   names each on hover. */
+.ribbon-body.ribbon-small-bare .rb-small {
+  position: relative;
+  padding-inline: 5px;
+}
+
+.ribbon-body.ribbon-small-bare .rb-small > .rb-small-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* step 3, snug: the cells between groups squeeze to 10px ink to ink, the last
+   room spacing can give before a big caption goes. (Before the captionless
+   rules: same weight, they win.) */
+.ribbon-body.ribbon-snug > .rb-sep {
+  min-width: 2px;
+}
+
+/* step 4, captionless: every big button stands as its glyph plate alone, on
+   the icon row's line (the button is centred on the band, so the plate is).
+   The caption stays in the DOM and the accessibility tree, and data-tip still
+   names the button on hover. */
+.ribbon-body.ribbon-captionless .rb-big {
+  top: 0;
+}
+
+.ribbon-body.ribbon-captionless .rb-big > span:not(.rb-big-icon) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* the Genspark mark is narrower than the 28px slot of the glyphs beside it;
+   under a caption that never showed, bare it left a narrower plate */
+.ribbon-body.ribbon-captionless .rb-big.ai-entry .rb-big-icon > svg {
+  margin-inline: 5px;
+}
+
+/* Bare plates stand closer together: the room the captions freed no longer
+   flows into the cells between groups. The cell is the rule alone, drawn half
+   a pixel into each neighbour: 8px ink to ink with the groups' own padding.
+   What room is left stands after the last group. */
+.ribbon-body.ribbon-captionless > .rb-sep {
+  flex: 0 0 1px;
+  min-width: 1px;
+  margin-inline: -0.5px;
+}
+
+/* ---- AI pane edges, as on the Docs and Sheets chrome ----
+ * The pane is a white reading surface; its outer edge and the rule under
+ * its header are the chrome's hairline. */
+.copilot {
+  border-left-color: var(--toolbar-hairline);
+  border-right-color: var(--toolbar-hairline);
+}
+
+.copilot .ai-panel-header {
+  border-bottom-color: var(--toolbar-hairline);
 }

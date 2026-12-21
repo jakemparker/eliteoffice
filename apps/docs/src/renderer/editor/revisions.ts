@@ -877,6 +877,7 @@ export function applyRevisions(
             // fields above agree with it, so the merge keeps its bytes
             if (oldRPr != null) nextAttrs.rawRPr = oldRPr ? `<w:rPr>${oldRPr}</w:rPr>` : null
             if (ts) nextAttrs.tblRun = ts.attrs.tblRun ?? null
+            if (old.effRtl === true) nextAttrs.effRtl = true
             const hasAny = Object.values(nextAttrs).some((v) => v !== null && v !== undefined)
             if (ts || hasAny) tr.addMark(from, to, tsType.create(nextAttrs))
           }
@@ -1572,6 +1573,22 @@ export function selectRevision(editor: Editor, target: RevisionRange): void {
   tr.scrollIntoView()
   tr.setMeta(TRACK_IGNORE, true)
   editor.view.dispatch(tr)
+}
+
+/**
+ * After selectRevision from a side panel. A click there leaves the editor
+ * without focus, and an unfocused editor neither draws its selection nor
+ * scrolls to it: the change is selected and nothing on screen says so. Focus
+ * the editor and bring the start of the change on screen — a long change is
+ * selected whole, and its end, where the selection's own scroll would go, can
+ * be pages further on.
+ */
+export function revealSelectedRevision(editor: Editor): void {
+  const { view } = editor
+  view.focus()
+  const dom = view.domAtPos(view.state.selection.from).node
+  const el = dom instanceof HTMLElement ? dom : dom.parentElement
+  el?.scrollIntoView({ block: 'center' })
 }
 
 /** move the selection to the next / previous revision (wraps around) */

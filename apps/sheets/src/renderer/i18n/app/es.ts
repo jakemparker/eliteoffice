@@ -739,6 +739,8 @@ export const es = {
   appVisualHintEdit:
     'Arrastre para mover · controladores para cambiar el tamaño · doble clic para editar',
   appVisualHint: 'Arrastre para mover · controladores para cambiar el tamaño',
+  appVisualHintImage:
+    'Arrastre para mover · controladores para cambiar el tamaño · doble clic para ver',
   appDeleteVisualTitle: 'Eliminar este objeto',
   appDrawingObject: 'Objeto de dibujo',
   appImageLoadFailed: 'No se puede cargar la imagen.',
@@ -1506,6 +1508,7 @@ export const es = {
   appFindTitle: 'Buscar y seleccionar ⌘F',
   appReplace: 'Reemplazar',
   appGoTo: 'Ir a',
+  appFindSelect: 'Buscar y seleccionar',
   appModeReady: 'Listo',
   appModeEnter: 'Introducir',
   appModeEdit: 'Modificar',
@@ -1637,6 +1640,7 @@ export const es = {
   appVisualSizeProperties: 'Tamaño y propiedades…',
   appVisualHyperlink: 'Hipervínculo…',
   appVisualEmbedInCell: 'Insertar imagen en la celda',
+  appVisualViewImage: 'Ver imagen',
   appVisualEmbedFailed: 'No se pudo insertar esta imagen en la celda.',
   appVisualDelete: 'Eliminar',
   appVisualArranged: 'Objeto actualizado — guarda con ⌘S.',

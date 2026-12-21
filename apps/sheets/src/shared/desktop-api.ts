@@ -6,6 +6,8 @@ import {
   MAX_CREATE_DOCUMENT_CONTENT_CHARS,
   MAX_CREATE_DOCUMENT_TITLE_CHARS,
   MAX_CSV_EXPORT_CHARS,
+  MAX_PDF_EXPORT_PARTS,
+  MAX_PRINT_HTML_CHARS,
   MAX_PDF_TEMPLATE_CHARS,
   MAX_SAVE_EDITS,
   MAX_SAVE_EDITS_TOTAL,
@@ -895,6 +897,11 @@ export const workbookFileSchema = z
     /// workbookView/@activeTab — sheet index Excel had active on save.
     /// Defaulted so a stale sidecar binary keeps opening on the first sheet.
     activeTab: z.number().int().nonnegative().default(0),
+    /// `<calcPr fullCalcOnLoad="1"/>`: the file marks its own cached formula
+    /// results stale and asks every reader to recompute before showing them.
+    /// The main process reads it out of the package; absent means "caches are
+    /// the file's own results", which is what an older build reports.
+    fullCalcOnLoad: z.boolean().optional(),
     styles: z.array(cellStyleSchema),
     dxfStyles: z.array(cellStyleSchema),
     visuals: z.array(visualObjectSchema),
@@ -1899,6 +1906,16 @@ export const workbookCellImageAddSchema = z
   })
   .strict()
 
+/// A cell whose file picture was cleared: the save drops the cell's `vm=`
+/// link. Post-operation coordinates, like the additions.
+export const workbookCellImageRemovalSchema = z
+  .object({
+    sheetId: z.string().min(1),
+    row: z.number().int().nonnegative().max(1_048_575),
+    column: z.number().int().nonnegative().max(16_383),
+  })
+  .strict()
+
 /// Declarative note snapshot: the sheet's full comment set after the edit
 /// (empty list removes all comments).
 export const workbookNoteStateSchema = z
@@ -2318,6 +2335,9 @@ export const workbookSaveRequestSchema = z
     /// Background save (AutoSave, AI-run autosave): an unsaved new workbook
     /// then writes its backing file in place instead of asking where to save.
     quiet: z.boolean().optional(),
+    /// The periodic AutoSave asks to write the file and leave the session
+    /// open; the main process honors it for a plain in-place save only.
+    keepSession: z.boolean().optional(),
     /// Name offered by the Save As dialog in place of the file's own. A stem
     /// the model proposed for a document the reader named by hand: it prefills
     /// the dialog rather than replacing it, so the reader still chooses where
@@ -2338,6 +2358,10 @@ export const workbookSaveRequestSchema = z
     visualEdits: z.array(workbookVisualEditSchema).max(100),
     visualAdditions: z.array(workbookVisualAddSchema).max(50),
     cellImageAdditions: z.array(workbookCellImageAddSchema).max(50).optional(),
+    /// One per cleared file picture. The reader reports up to 500 pictures a
+    /// sheet, so the count grows with the sheets; the bound is the one for
+    /// other per-cell records and must never be what fails a save.
+    cellImageRemovals: z.array(workbookCellImageRemovalSchema).max(MAX_SAVE_EDITS).optional(),
     tableAdditions: z.array(workbookTableAddSchema).max(50),
     tableEdits: z.array(workbookTableEditSchema).max(100).optional(),
     pivotAdditions: z.array(workbookPivotAddSchema).max(20),
@@ -2603,6 +2627,7 @@ export const workbookSaveRequestSchema = z
       request.protectedRangeStates.length > 0 ||
       request.visualAdditions.length > 0 ||
       (request.cellImageAdditions?.length ?? 0) > 0 ||
+      (request.cellImageRemovals?.length ?? 0) > 0 ||
       request.tableAdditions.length > 0 ||
       (request.tableEdits?.length ?? 0) > 0 ||
       request.pivotAdditions.length > 0 ||
@@ -2630,6 +2655,14 @@ export const workbookSaveResultSchema = z.union([
     .object({
       canceled: z.literal(false),
       file: workbookFileSchema,
+      touchedEntries: z.array(z.string()).max(MAX_SAVE_EDITS),
+    })
+    .strict(),
+  /// Written with the session left open: the renderer keeps its workbook.
+  z
+    .object({
+      canceled: z.literal(false),
+      sessionKept: z.literal(true),
       touchedEntries: z.array(z.string()).max(MAX_SAVE_EDITS),
     })
     .strict(),
@@ -3126,6 +3159,7 @@ export type ScreenCaptureResult = z.infer<typeof screenCaptureResultSchema>
 export type WorkbookVisualObject = z.infer<typeof visualObjectSchema>
 export type WorkbookVisualAdd = z.infer<typeof workbookVisualAddSchema>
 export type WorkbookCellImageAdd = z.infer<typeof workbookCellImageAddSchema>
+export type WorkbookCellImageRemoval = z.infer<typeof workbookCellImageRemovalSchema>
 export type WorkbookTableAdd = z.infer<typeof workbookTableAddSchema>
 export type WorkbookTableEdit = z.infer<typeof workbookTableEditSchema>
 export type WorkbookPivotAdd = z.infer<typeof workbookPivotAddSchema>
@@ -3338,7 +3372,7 @@ const pdfPageVariantSchema = z
 export const workbookExportPdfRequestSchema = z
   .object({
     fileName: z.string().min(1).max(255),
-    html: z.string().min(1).max(20_000_000),
+    html: z.string().min(1).max(MAX_PRINT_HTML_CHARS),
     landscape: z.boolean(),
     pageSize: z.union([
       z.enum(['A3', 'A4', 'A5', 'Legal', 'Letter', 'Tabloid']),
@@ -3374,6 +3408,19 @@ export const workbookExportPdfRequestSchema = z
     /// Headless export mode only (--headless-export): write here instead of
     /// opening the save dialog. Ignored by a normal GUI session.
     outPath: z.string().min(1).max(4096).optional(),
+    /// Export only: one of the consecutive parts a job too large for one
+    /// request is sent in, each under the html cap. The main process keeps
+    /// the parts in order and writes the joined PDF when the last arrives;
+    /// the save dialog (or `outPath`) belongs to part 0.
+    part: z
+      .object({
+        id: z.string().min(1).max(64),
+        index: z.number().int().min(0),
+        count: z.number().int().min(1).max(MAX_PDF_EXPORT_PARTS),
+      })
+      .strict()
+      .refine((part) => part.index < part.count)
+      .optional(),
     /// Print only: silent print on this printer ('' = the system default);
     /// absent opens the system print dialog.
     deviceName: z.string().max(255).optional(),
@@ -3570,11 +3617,13 @@ export interface McpCommandResult {
 
 export interface DesktopApi {
   /** open any shell-routed document path (an AI answer's filenav citation) */
-  openSourcePath(path: string): Promise<void>
+  openSourcePath(path: string, opts?: { page?: number }): Promise<void>
   /** current UI language (persisted by the shell in app-settings.json) */
   getLanguage(): Promise<'zh' | 'en' | 'ja' | 'ko' | 'fr' | 'de' | 'es' | 'th' | 'id' | 'ru' | 'ar'>
   /** BCP 47 tag of the OS region, whose decimal and group separators the grid follows */
   getNumberLocale?(): Promise<string>
+  /** a headless export keeps canonical dates and currency whatever the UI language */
+  isHeadlessExport?(): Promise<boolean>
   /** language switched from the shell home page */
   onLanguageChanged(
     handler: (

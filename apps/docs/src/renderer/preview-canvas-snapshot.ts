@@ -584,8 +584,8 @@ export function prunedCloneHtml(kids: CloneChild[], from: number, to: number): s
  * Page-pinned boxes (cover art) ride the full-document clone onto every page at
  * the same page coordinates; only the copy on the owning page (data-pin-page,
  * stamped on the canvas wrapper before cloning) may stay visible. Expressed as
- * CSS rules because React re-assigns each clone's innerHTML on every re-render
- * (the {__html} wrapper is a fresh object), wiping any imperative DOM fixup.
+ * CSS rules because a clone's innerHTML is reassigned whenever its window
+ * changes, wiping any imperative DOM fixup.
  * visibility (not display): a stray-run wrapper carries flow height the slices
  * were measured with, and hidden ink must not emit glyphs into the PDF layer.
  */
@@ -852,6 +852,32 @@ export function pageRelXPictureHtml(img: HTMLElement): string {
   copy.style.left = '0px'
   copy.style.top = '0px'
   delete copy.dataset.pvOverlaid
+  return copy.outerHTML
+}
+
+/** a picture block's drawing and how far it sits below the block's top, in layout px */
+export function blockPictureBox(
+  el: HTMLElement,
+  factor: number,
+): { pic: HTMLElement; dropPx: number } | null {
+  const pic = el.querySelector<HTMLElement>(':scope > .doc-img-wrap')
+  if (!pic) return null
+  return {
+    pic,
+    dropPx: (pic.getBoundingClientRect().top - el.getBoundingClientRect().top) / factor,
+  }
+}
+
+/** a block picture's drawing alone, for a page overlay placed at its page position */
+export function blockPictureOverlayHtml(pic: HTMLElement): string {
+  const copy = pic.cloneNode(true) as HTMLElement
+  for (const kid of Array.from(copy.children)) {
+    if (!kid.matches('img, .doc-img-crop-viewport')) kid.remove()
+  }
+  copy.style.display = 'block'
+  copy.style.margin = '0'
+  // the overlay box has no width for a percentage cap to resolve against
+  copy.querySelector<HTMLElement>(':scope > img')?.style.setProperty('max-width', 'none')
   return copy.outerHTML
 }
 

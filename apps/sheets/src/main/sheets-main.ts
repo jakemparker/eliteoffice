@@ -22,6 +22,7 @@ import {
 } from 'node:fs/promises'
 import { runCopyEmfHelper } from './copy-emf-helper'
 import { refreshCsvDigest } from './csv-digest'
+import { readWorkbookCalcSettings } from './workbook-calc-settings'
 import { ImportRegistry } from './import-registry'
 import { createServer } from 'node:http'
 import { basename, dirname, isAbsolute, join } from 'node:path'
@@ -1869,7 +1870,8 @@ interface SessionInfo {
   /// Present only for an Office-encrypted workbook; saves re-encrypt the
   /// patched OOXML package with this password before replacing the source.
   readonly password?: string
-  /// Digest of the snapshot (== the file at open time).
+  /// Digest of the file as this session last knew it: at open time, or as
+  /// written by a save that kept the session.
   readonly sha256: string
   readonly sheetNames: ReadonlyMap<string, string>
   readonly automaticRecoveryDisabled: boolean
@@ -3125,6 +3127,9 @@ export function registerSheetsIpc(): void {
     () =>
       process.env.GENOFFICE_NUMBER_LOCALE ?? (isHeadlessMode() ? 'en-US' : app.getSystemLocale()),
   )
+  // the same rule for month names, the long date and the default currency
+  ipcMain.removeHandler('sheets:is-headless-export')
+  ipcMain.handle('sheets:is-headless-export', () => isHeadlessMode())
 
   /** returns true once when shell opened this tab for a new blank workbook */
   ipcMain.handle('sheets:consume-new-blank', () => {
@@ -3895,7 +3900,9 @@ export function registerSheetsIpc(): void {
     sessionFor(event)
     const request = workbookExportPdfRequestSchema.parse(input)
     const result = await exportPdf(event, request)
-    if (!result.canceled && result.path) openGeneratedFile(result.path)
+    // a job sent in parts has its file once the last part is joined, not before
+    const written = !request.part || request.part.index === request.part.count - 1
+    if (written && !result.canceled && result.path) openGeneratedFile(result.path)
     return result
   })
 
@@ -4172,6 +4179,35 @@ export function registerSheetsIpc(): void {
         session.csvSourcePath,
         Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(request.csvContent, 'utf8')]),
       )
+    }
+
+    // A background save of cell edits leaves the session as it is: its save
+    // base is the snapshot, so the next save replays the same journal and the
+    // renderer has nothing to reload. An encrypted workbook is left out, since
+    // a password change rewrites the file from the snapshot alone.
+    const keepsSession =
+      request.keepSession === true &&
+      request.mode === 'save' &&
+      request.quiet === true &&
+      targetPath === session.path &&
+      session.suggestSaveAs === undefined &&
+      session.csvSourcePath === undefined &&
+      session.restoreTarget === undefined &&
+      session.password === undefined
+    // Without the written file's digest the next save would take this one
+    // for an outside change; the swap below reads it afresh.
+    const keptSha = keepsSession ? await sha256File(targetPath).catch(() => undefined) : undefined
+    if (keptSha !== undefined) {
+      // a tab closed meanwhile has released the session: nothing to refresh
+      if (entry.sessions.get(request.sessionId) === session) {
+        entry.sessions.set(request.sessionId, { ...session, sha256: keptSha })
+      }
+      clearWorkbookRecovery(targetPath)
+      return {
+        canceled: false,
+        sessionKept: true as const,
+        touchedEntries: mutation.touchedEntries,
+      }
     }
 
     // The sidecar session still streams the pre-save bytes; swap it for a
@@ -5051,6 +5087,11 @@ async function writeWorkbookTo(
     sheetName: resolveSheetName(sheetId),
     ...addition,
   }))
+  const cellImageRemovals = (request.cellImageRemovals ?? []).map(({ sheetId, row, column }) => ({
+    sheetName: resolveSheetName(sheetId),
+    row,
+    column,
+  }))
   const tableAdditions = request.tableAdditions.map((table) => ({
     sheetName: resolveSheetName(table.sheetId),
     area: table.area,
@@ -5183,6 +5224,7 @@ async function writeWorkbookTo(
       protectedRangeStates,
       visualAdditions,
       cellImageAdditions,
+      cellImageRemovals,
       pageSetupStates,
       noteStates,
       tableAdditions,
@@ -5354,20 +5396,24 @@ async function openWorkbookSession(
   // copy. The digest also describes exactly those bytes.
   const snapshotPath = await snapshotWorkbook(path, snapshotBytes)
   try {
-    const [rawOpened, digest, fileBytes, restoreTargetSha, csvSourceSha] = await Promise.all([
-      client.open(snapshotPath, getUiLang(), systemShortDate(), progressive),
-      sourceBytes
-        ? createHash('sha256').update(sourceBytes).digest('hex')
-        : sha256File(snapshotPath),
-      sourceBytes ? sourceBytes.byteLength : stat(snapshotPath).then((s) => s.size),
-      // Missing original (deleted since the crash) is fine: the write-back recreates it.
-      restoreTarget === undefined
-        ? Promise.resolve(undefined)
-        : sha256File(restoreTarget).catch(() => undefined),
-      csvSourcePath === undefined
-        ? Promise.resolve(undefined)
-        : sha256File(csvSourcePath).catch(() => undefined),
-    ])
+    const [rawOpened, digest, fileBytes, restoreTargetSha, csvSourceSha, calcSettings] =
+      await Promise.all([
+        client.open(snapshotPath, getUiLang(), systemShortDate(), progressive),
+        sourceBytes
+          ? createHash('sha256').update(sourceBytes).digest('hex')
+          : sha256File(snapshotPath),
+        sourceBytes ? sourceBytes.byteLength : stat(snapshotPath).then((s) => s.size),
+        // Missing original (deleted since the crash) is fine: the write-back recreates it.
+        restoreTarget === undefined
+          ? Promise.resolve(undefined)
+          : sha256File(restoreTarget).catch(() => undefined),
+        csvSourcePath === undefined
+          ? Promise.resolve(undefined)
+          : sha256File(csvSourcePath).catch(() => undefined),
+        // Read out of the snapshot, not the sidecar: the flag lives in the
+        // package's workbook part and the sidecar does not surface it.
+        readWorkbookCalcSettings(snapshotPath),
+      ])
     const opened = sidecarOpenResultSchema.parse(rawOpened)
     sessions.set(opened.sessionId, {
       path,
@@ -5398,6 +5444,7 @@ async function openWorkbookSession(
       name: basename(restoreTarget ?? path),
       sha256: digest,
       fileBytes,
+      ...(calcSettings?.fullCalcOnLoad ? { fullCalcOnLoad: true } : {}),
       readOnly: false,
       needsSaveAs: suggestSaveAs !== undefined,
       passwordProtected: encrypted,

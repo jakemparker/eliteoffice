@@ -336,7 +336,7 @@ export interface HomeApi {
   aiGskStatus(): Promise<{ loggedIn: boolean; email?: string }>
   /** open an existing file, routing to the right module by extension */
   openHelp(): Promise<void>
-  openPath(path: string): Promise<void>
+  openPath(path: string, opts?: { page?: number }): Promise<void>
   /** file picker accepting every supported extension, then routes */
   browse(): Promise<void>
   /** open a docs window at its start screen; `dir` = folder the first save should land in */
@@ -427,6 +427,8 @@ export interface HomeApi {
   onboardingSeen(): Promise<boolean>
   /** mark onboarding done; analytics remains enabled unless separately opted out */
   setOnboardingSeen(): Promise<boolean>
+  /** tell the main process whether the onboarding is on screen: the update card stays away while it is */
+  setOnboardingOnScreen?(onScreen: boolean): Promise<void>
   /** current UI theme preference (persisted in userData/app-settings.json) */
   getTheme(): Promise<UiTheme>
   /** switch + persist the UI theme; broadcasts 'app:theme-changed' to all web contents */
@@ -744,6 +746,7 @@ export const HOME_CHANNELS = {
   getAppVersion: 'home:get-app-version',
   onboardingSeen: 'home:onboarding-seen',
   setOnboardingSeen: 'home:set-onboarding-seen',
+  setOnboardingOnScreen: 'home:set-onboarding-on-screen',
   getTheme: 'home:get-theme',
   setTheme: 'home:set-theme',
   getDocumentTheme: 'home:get-document-theme',

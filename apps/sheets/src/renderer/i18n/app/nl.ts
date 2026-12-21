@@ -734,6 +734,8 @@ export const nl = {
   appVisualHintEdit:
     'Slepen om te verplaatsen · grepen om de grootte te wijzigen · dubbelklik om te bewerken',
   appVisualHint: 'Slepen om te verplaatsen · grepen om de grootte te wijzigen',
+  appVisualHintImage:
+    'Slepen om te verplaatsen · grepen om de grootte te wijzigen · dubbelklik om te bekijken',
   appDeleteVisualTitle: 'Dit object verwijderen',
   appDrawingObject: 'Tekenobject',
   appImageLoadFailed: 'Kan de afbeelding niet laden.',
@@ -1499,6 +1501,7 @@ export const nl = {
   appFindTitle: 'Zoeken en selecteren ⌘F',
   appReplace: 'Vervangen',
   appGoTo: 'Ga naar',
+  appFindSelect: 'Zoeken en selecteren',
   appModeReady: 'Gereed',
   appModeEnter: 'Invoeren',
   appModeEdit: 'Bewerken',
@@ -1630,6 +1633,7 @@ export const nl = {
   appVisualSizeProperties: 'Grootte en eigenschappen…',
   appVisualHyperlink: 'Hyperlink…',
   appVisualEmbedInCell: 'Afbeelding in cel insluiten',
+  appVisualViewImage: 'Afbeelding bekijken',
   appVisualEmbedFailed: 'Deze afbeelding kon niet in de cel worden ingesloten.',
   appVisualDelete: 'Verwijderen',
   appVisualArranged: 'Object bijgewerkt — opslaan met ⌘S.',

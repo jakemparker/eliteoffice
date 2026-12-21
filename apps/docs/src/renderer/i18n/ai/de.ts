@@ -74,7 +74,7 @@ export const de = {
   aiSwitchModelTitle: 'KI-Modell wechseln',
   aiNewChatTitle: 'Neuer Chat',
   aiCollapseTitle: 'Bereich einklappen',
-  aiHistorySep: '—— Bisherige Unterhaltung ——',
+  aiHistorySep: 'Bisherige Unterhaltung',
   aiEmptyTitle: 'Lassen Sie sich von der KI beim Schreiben und Bearbeiten helfen',
   aiEmptyBody1: 'Geben Sie eine Anweisung oder stellen Sie einfach eine Frage;',
   aiEmptyBody2: 'bei markiertem Text wirken Umschreibbefehle auf die Auswahl.',
@@ -91,6 +91,8 @@ export const de = {
   aiRegenerateTitle: 'Neu generieren',
   aiSnapshotsTitle: 'Versionsschnappschüsse',
   aiRollback: 'Zurücksetzen',
+  aiRolledBack: 'Änderungen zurückgesetzt',
+  aiRollbackUndo: 'Erneut anwenden',
   aiScopeSelected: '{count} Absatz/Absätze ausgewählt',
   aiScopeEmptyDoc: 'Leeres Dokument',
   aiScopeCursor: 'An der Cursorposition',
@@ -108,12 +110,13 @@ export const de = {
   aiTrackOnTitle:
     'Änderungsnachverfolgung ein: KI-Inhaltsänderungen werden als Überarbeitungen markiert (Einfügungen unterstrichen, Löschungen durchgestrichen); unter „Überprüfen“ annehmen oder ablehnen',
   aiTrackOffTitle:
-    'Änderungsnachverfolgung aus: KI-Änderungen werden sofort übernommen (Zurücksetzen über Versionsschnappschüsse weiterhin möglich)',
+    'Änderungsnachverfolgung aus: KI-Änderungen werden sofort übernommen (Zurücksetzen unter der Antwort weiterhin möglich)',
   aiRevisionBarTitle: 'Änderungen',
   aiRevisionCount: '{count} ausstehende Änderungen',
+  aiRevisionKindReplace: 'Ersetzt',
+  aiRevisionKindInsert: 'Eingefügt',
   aiRevisionRejectAll: 'Alle ablehnen',
   aiRevisionAcceptAll: 'Alle annehmen',
-  aiRevisionPara: 'Absatz {n}',
   aiTurnLimit:
     '(Limit für Toolaufrufe in dieser Anfrage erreicht; die obige Antwort basiert auf den bisher abgeschlossenen Schritten und ist möglicherweise unvollständig.)',
   aiStopped: '(Gestoppt)',

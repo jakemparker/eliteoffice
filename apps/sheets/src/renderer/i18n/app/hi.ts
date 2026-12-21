@@ -696,6 +696,8 @@ export const hi = {
   appVisualHintEdit:
     'स्थानांतरित करने के लिए खींचें · आकार बदलने के लिए हैंडल · संपादित करने के लिए दो बार क्लिक करें',
   appVisualHint: 'स्थानांतरित करने के लिए खींचें · आकार बदलने के लिए हैंडल',
+  appVisualHintImage:
+    'स्थानांतरित करने के लिए खींचें · आकार बदलने के लिए हैंडल · देखने के लिए दो बार क्लिक करें',
   appDeleteVisualTitle: 'यह ऑब्जेक्ट हटाएँ',
   appDrawingObject: 'आरेखण ऑब्जेक्ट',
   appImageLoadFailed: 'छवि लोड नहीं की जा सकी।',
@@ -1460,6 +1462,7 @@ export const hi = {
   appFindTitle: 'ढूँढें और चुनें ⌘F',
   appReplace: 'बदलें',
   appGoTo: 'इस पर जाएँ',
+  appFindSelect: 'ढूँढें और चुनें',
   appModeReady: 'तैयार',
   appModeEnter: 'दर्ज करें',
   appModeEdit: 'संपादित करें',
@@ -1587,6 +1590,7 @@ export const hi = {
   appVisualSizeProperties: 'आकार और गुण…',
   appVisualHyperlink: 'हाइपरलिंक…',
   appVisualEmbedInCell: 'छवि को कक्ष में एम्बेड करें',
+  appVisualViewImage: 'छवि देखें',
   appVisualEmbedFailed: 'इस छवि को कक्ष में एम्बेड नहीं किया जा सका।',
   appVisualDelete: 'हटाएँ',
   appVisualArranged: 'ऑब्जेक्ट अपडेट हुआ — ⌘S से सहेजें।',

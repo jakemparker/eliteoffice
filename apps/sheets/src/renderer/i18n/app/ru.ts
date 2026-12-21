@@ -713,6 +713,8 @@ export const ru = {
   appVisualHintEdit:
     'Перетаскивайте для перемещения · маркеры для изменения размера · двойной щелчок для редактирования',
   appVisualHint: 'Перетаскивайте для перемещения · маркеры для изменения размера',
+  appVisualHintImage:
+    'Перетаскивайте для перемещения · маркеры для изменения размера · двойной щелчок для просмотра',
   appDeleteVisualTitle: 'Удалить этот объект',
   appDrawingObject: 'Графический объект',
   appImageLoadFailed: 'Не удаётся загрузить изображение.',
@@ -1478,6 +1480,7 @@ export const ru = {
   appFindTitle: 'Найти и выделить ⌘F',
   appReplace: 'Заменить',
   appGoTo: 'Перейти',
+  appFindSelect: 'Найти и выделить',
   appModeReady: 'Готово',
   appModeEnter: 'Ввод',
   appModeEdit: 'Правка',
@@ -1605,6 +1608,7 @@ export const ru = {
   appVisualSizeProperties: 'Размер и свойства…',
   appVisualHyperlink: 'Гиперссылка…',
   appVisualEmbedInCell: 'Встроить изображение в ячейку',
+  appVisualViewImage: 'Открыть изображение',
   appVisualEmbedFailed: 'Не удалось встроить это изображение в ячейку.',
   appVisualDelete: 'Удалить',
   appVisualArranged: 'Объект обновлён — сохраните через ⌘S.',

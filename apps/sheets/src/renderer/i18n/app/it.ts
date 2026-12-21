@@ -734,6 +734,8 @@ export const it = {
   appVisualHintEdit:
     'Trascina per spostare · maniglie per ridimensionare · doppio clic per modificare',
   appVisualHint: 'Trascina per spostare · maniglie per ridimensionare',
+  appVisualHintImage:
+    'Trascina per spostare · maniglie per ridimensionare · doppio clic per visualizzare',
   appDeleteVisualTitle: 'Elimina questo oggetto',
   appDrawingObject: 'Oggetto di disegno',
   appImageLoadFailed: "Impossibile caricare l'immagine.",
@@ -1503,6 +1505,7 @@ export const it = {
   appFindTitle: 'Trova e seleziona ⌘F',
   appReplace: 'Sostituisci',
   appGoTo: 'Vai a',
+  appFindSelect: 'Trova e seleziona',
   appModeReady: 'Pronto',
   appModeEnter: 'Invio',
   appModeEdit: 'Modifica',
@@ -1632,6 +1635,7 @@ export const it = {
   appVisualSizeProperties: 'Dimensioni e proprietà…',
   appVisualHyperlink: 'Collegamento ipertestuale…',
   appVisualEmbedInCell: "Incorpora l'immagine nella cella",
+  appVisualViewImage: 'Visualizza immagine',
   appVisualEmbedFailed: 'Impossibile incorporare questa immagine nella cella.',
   appVisualDelete: 'Elimina',
   appVisualArranged: 'Oggetto aggiornato — salva con ⌘S.',

@@ -110,7 +110,9 @@
  * page (.page-dark, further down) swaps in their darkPageColor() twins. A
  * filled text box on the dark page re-enters this rule: its text contrasts
  * with the box fill, not the paper, so everything inside it keeps the light
- * values (the box is a light island; see the .page-dark block). */
+ * values (the box is a light island; see the .page-dark block), and so do the
+ * space dots of its text, which are drawn outside it (space-marks.ts). */
+.page-dark .doc-fmt-spaces-island,
 :root,
 .page-dark .doc-textbox-filled {
   --ai-highlight: #fff3c4;
@@ -1000,13 +1002,10 @@ html.genoffice-popover-open .ribbon-tabs {
   width: 14px;
 }
 
-.ribbon-compact .ink-pen-slot > .rb-caret-svg {
-  position: static;
-}
-
-.ribbon-compact .ink-pen-slot.active .ink-pen-bar {
-  width: 14px;
-  margin-right: 0;
+/* the armed slot's caret follows the glyph */
+.ribbon-compact .ink-pen-caret {
+  display: inline-flex;
+  align-items: center;
 }
 
 /* Page Layout: two columns each stacking two controls, 28 + 5 + 28 = 61px. */
@@ -3461,6 +3460,29 @@ th[data-rev-fmt] {
   user-select: none;
 }
 
+/* space mark (genoffice#2809): Word's dot in every ordinary space, one path
+   for the spaces near the viewport (space-marks.ts), laid over the text */
+.doc-fmt-spaces {
+  display: none;
+}
+
+.show-marks .doc-fmt-spaces {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100px;
+  height: 1px;
+  overflow: visible;
+  opacity: 0.55;
+  pointer-events: none;
+  user-select: none;
+}
+
+.doc-fmt-spaces path {
+  fill: var(--docs-paper-mark);
+}
+
 /* tab mark (genspark-ai/genoffice#2809): Word's arrow at the start of each tab's
    gap. Drawn over the gap, out of flow, so the tab keeps its advance and the
    line its height; ::before belongs to the tab's leader and wrap break. */
@@ -3729,6 +3751,15 @@ th[data-rev-fmt] {
   --page-rel-x-undo: var(--page-rel-x-pin, var(--col-dx, 0px));
 }
 
+/* a side-wrapped picture in a page margin floats from its anchor's column:
+   pinMarginStripPictures measures how far that is from its page position */
+.editor-scroll .doc-page:not(.measuring-columns) > .doc-protected-image[data-page-pin-dx] {
+  transform: translate(
+    calc(var(--col-dx, 0px) + var(--page-cx, 0px) - var(--page-pin-dx, 0px)),
+    var(--col-dy, 0px)
+  );
+}
+
 /* sectPr w:textDirection sections (verticalTextSpecs): blocks are measured as
    horizontal paragraphs wrapping at the line length (--col-w) and shown as
    writing-mode boxes of that height, translated to their sideways slot. The
@@ -3789,6 +3820,25 @@ th[data-rev-fmt] {
   position: relative !important;
   height: auto !important;
   overflow: visible !important;
+}
+
+/* frame-move.ts: the frame the caret is in shows its border; a drag on it moves the frame */
+.ProseMirror-focused .doc-para-frame.doc-frame-active {
+  outline: 1px dashed var(--word-blue);
+  outline-offset: 2px;
+}
+
+.doc-frame-edge-hover,
+.doc-frame-edge-hover * {
+  cursor: move !important;
+}
+
+.doc-frame-drag-ghost {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  border: 1px dashed var(--word-blue);
+  pointer-events: none;
 }
 
 /* single-flow measuring state: transforms and the column-space pull-up must not
@@ -3940,7 +3990,7 @@ th[data-rev-fmt] {
    advances are laid out in left-aligned space (Chromium and Word alike), so
    the stretched spaces of a justified line must not enter the measurements */
 .ProseMirror.doc-tabs-measuring .has-tab-stops {
-  text-align: left !important;
+  text-align: start !important;
 }
 
 /* Word never stretches a tab on a justified line (the segment after it stays at
@@ -3983,7 +4033,7 @@ th[data-rev-fmt] {
   display: inline-block;
   tab-size: 0;
   text-indent: 0;
-  text-align: left;
+  text-align: start;
 }
 
 /* tab whose stop lies past the right edge with only whitespace behind it:
@@ -4031,6 +4081,10 @@ th[data-rev-fmt] {
 }
 .doc-tab-leader-hyphen::before {
   content: '------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------';
+}
+/* an RTL paragraph's stop is the tab's left end */
+.doc-tab-rtl::before {
+  direction: ltr;
 }
 .doc-tab-leader-underscore {
   border-bottom: 1px solid currentColor;
@@ -4230,7 +4284,8 @@ th[data-rev-fmt] {
    top-align; w:vAlign moves the paragraph stack inside the stretched cell) */
 .page-hf-row {
   display: flex;
-  text-align: left;
+  /* start, not left: a right-to-left cell paragraph without w:jc sits on the right */
+  text-align: start;
 }
 
 /* declared widths include the cell margins and borders (border-box); a tab laid
@@ -4959,6 +5014,35 @@ th[data-rev-fmt] {
 .doc-protected[data-block-rev='ins'] .doc-img-wrap::after {
   bottom: -3px;
   border-top: 2px solid var(--rev-ins-ink, var(--docs-paper-rev-ink));
+}
+
+/* a picture in a line of tracked text takes the same cue; the views hide it
+   with the text it sits in */
+.doc-ins .doc-inline-pic::after,
+.doc-del .doc-inline-pic::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+.doc-ins .doc-inline-pic::after {
+  bottom: -3px;
+  border-top: 2px solid var(--rev-ins-ink, var(--docs-paper-rev-ink));
+}
+
+.doc-del .doc-inline-pic::after {
+  top: 50%;
+  bottom: auto;
+  border-top: 2px solid var(--rev-del-ink, var(--docs-paper-rev-ink));
+}
+
+.rev-display-none .doc-ins .doc-inline-pic::after,
+.rev-display-simple .doc-ins .doc-inline-pic::after,
+.rev-hide-insdel .doc-ins .doc-inline-pic::after,
+.rev-display-original .doc-del .doc-inline-pic::after {
+  content: none;
 }
 
 /* a block deleted or inserted as a whole (a replaced figure): out of the
@@ -6328,6 +6412,16 @@ th[data-rev-fmt] {
   margin-top: 14pt;
 }
 
+/* a page lead never shows the indicator's margin: measured, the paginator's flow ran
+   14pt a page ahead of the canvas. Same specificity, so a declared space before still
+   wins; the first block has no gap above it and keeps the margin */
+:where(.app:not(.read-mode) .view-print)
+  .doc-page:where(.measuring-natural)
+  > :where(:not(.ProseMirror-widget))
+  ~ .page-break-before {
+  margin-top: 0;
+}
+
 .doc-page .page-break-before:where(:not(.doc-li))::before,
 .doc-page .doc-li.page-break-before::after {
   content: attr(data-page-break-label);
@@ -6758,7 +6852,7 @@ th[data-rev-fmt] {
 
 .pv-toolbar {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   flex: none;
   display: flex;
   align-items: center;
@@ -6767,6 +6861,56 @@ th[data-rev-fmt] {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   -webkit-app-region: no-drag;
+}
+
+/* a chunked export parks the editor and every sheet outside the job: the
+   dialog's backdrop is the picture of the window taken beforehand */
+.pv-export-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  visibility: visible;
+  background: var(--docs-pv-canvas) top left / 100% 100% no-repeat;
+  -webkit-app-region: no-drag;
+}
+
+.pv-export-shade {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pv-export-pictured .pv-export-shade {
+  background: var(--docs-overlay);
+  backdrop-filter: blur(4px);
+}
+
+.pv-export-dialog {
+  width: 360px;
+  color: var(--text);
+}
+
+.pv-export-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--hover);
+  overflow: hidden;
+}
+
+.pv-export-bar > div {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width 0.2s ease-out;
+}
+
+.pv-export-count {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
 }
 
 .pv-title {
@@ -7799,20 +7943,34 @@ body.docs-crop-active .doc-protected[data-doc-protected='image'] .doc-img-wrap {
   background: color-mix(in srgb, var(--word-blue) 18%, transparent);
 }
 
-.doc-page.resize-cursor {
+/* the resize cursors ride the cells at the border under the pointer: a class on
+   the page would restyle every element of the document each time one is armed */
+.doc-table :is(td, th).col-resize-zone,
+.doc-table :is(td, th).col-resize-zone * {
   cursor: col-resize;
 }
 
-.doc-page.row-resize-cursor,
-.row-resize-cursor .doc-table td,
-.row-resize-cursor .doc-table th {
+.doc-table :is(td, th).row-resize-zone,
+.doc-table :is(td, th).row-resize-zone * {
   cursor: row-resize;
 }
 
-/* the handle is an absolute child of its cell; cells are positioned only while a
-   handle is live (prosemirror-tables sets resize-cursor), never in the export clone */
-.resize-cursor .doc-table td,
-.resize-cursor .doc-table th {
+/* over the window while a border is dragged: the pointer leaves its cell */
+.table-resize-cover {
+  position: fixed;
+  z-index: 10000;
+  inset: 0;
+  cursor: col-resize;
+}
+
+.table-resize-cover-row {
+  cursor: row-resize;
+}
+
+/* the handle is an absolute child of its cell; a cell is positioned only while
+   it holds a live handle, never in the export clone */
+.doc-table
+  :is(td, th):has(> .column-resize-handle, > :is(.cell-clip, .cell-vert) > .column-resize-handle) {
   position: relative;
 }
 
@@ -8287,7 +8445,8 @@ body.docs-crop-active .doc-protected[data-doc-protected='image'] .doc-img-wrap {
 }
 /* run pictures with a page-relative X draw as page overlays (PageRelXPicture);
    the clone copies stay for layout but never paint */
-.pv-clip img[data-pv-overlaid='1'] {
+.pv-clip img[data-pv-overlaid='1'],
+.pv-clip .doc-protected-image[data-pv-overlaid='1'] > .doc-img-wrap {
   visibility: hidden;
 }
 
@@ -9577,6 +9736,28 @@ body.docs-run-pic-dragging .doc-run-pic-frame {
   padding: 0 4px;
 }
 
+/* text in its own frame (dsp:txXfrm): a sibling of the shape it belongs to */
+.doc-diagram-textbox {
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+.doc-diagram-textbox .doc-diagram-text {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.doc-diagram-para {
+  display: block;
+}
+
+.doc-diagram-bullet {
+  display: inline-block;
+  text-indent: 0;
+  text-align: start;
+}
+
 /* drawing canvas (lockedCanvas): text keeps its raw font size and overflows
    the scaled child geometry downward instead of clipping (LO behavior) */
 .doc-diagram-canvas,
@@ -10457,23 +10638,7 @@ body.docs-crop-active
   background: var(--hover);
 }
 
-.ai-rail-text {
-  writing-mode: vertical-rl;
-  font-size: 12px;
-  letter-spacing: 2px;
-  color: var(--text-dim);
-}
-
 /* Boundary between the restored transcript and the live turn */
-.ai-history-sep {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 30px;
-  font-size: 14px;
-  color: var(--color-text-tertiary);
-}
-
 /* clickable starter prompts in the empty state — suggestion chips:
  * 30px-radius outline pills, 13px/400 */
 /* Chat messages (scaled to the 14px panel): user = gray pill, AI = plain text without a bubble, no accent colors */
@@ -10529,193 +10694,6 @@ body.docs-crop-active
 }
 
 /* User pill: gray, fully rounded (no tail) */
-/* tool activity chips inside assistant bubbles */
-/* Collapsible tool-activity group */
-.ai-work-group {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  margin-top: 12px;
-}
-
-.ai-msg-assistant .ai-work-group:first-child,
-.ai-work-group:only-child {
-  margin-top: 0;
-}
-
-.ai-work-group-summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 0;
-  margin: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-  user-select: none;
-  font-family: inherit;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--color-text-tertiary);
-  transition: color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ai-work-group-summary:hover {
-  color: var(--color-text-secondary);
-}
-
-.ai-work-group-summary:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--docs-focus-ring);
-  border-radius: 4px;
-}
-
-.ai-work-group-summary.running {
-  color: var(--color-text-secondary);
-}
-
-.ai-work-group-summary.running .ai-work-group-label {
-  animation: ai-summary-pulse 1500ms linear infinite;
-}
-
-@keyframes ai-summary-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
-
-.ai-work-group-body {
-  align-self: stretch;
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ai-work-group-body.open {
-  grid-template-rows: 1fr;
-}
-
-.ai-work-group-body-inner {
-  overflow: hidden;
-  min-height: 0;
-  padding: 0 0 0 8px;
-  transition: padding 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ai-work-group-body.open .ai-work-group-body-inner {
-  padding: 4px 0 8px 8px;
-}
-
-/* Step rows inside the group: 20px icon slot + 1px connector */
-.ai-step-row {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 8px 0;
-  color: var(--color-text-tertiary);
-  animation: ai-row-ease-in 320ms ease-out;
-}
-
-.ai-step-row:not(:last-child) {
-  padding-bottom: 16px;
-}
-
-.ai-step-row:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  left: 9.5px;
-  top: 32px;
-  bottom: -4px;
-  width: 1px;
-  background: var(--color-border-default);
-}
-
-.ai-step-icon {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text-tertiary);
-}
-
-.ai-step-icon.done {
-  color: var(--color-text-secondary);
-}
-
-.ai-step-icon.error {
-  color: var(--color-error);
-}
-
-.ai-step-icon.running svg {
-  animation: ai-hourglass-flip 1.8s ease-in-out infinite;
-}
-
-@keyframes ai-hourglass-flip {
-  0%,
-  12% {
-    transform: rotate(0);
-  }
-  44%,
-  56% {
-    transform: rotate(180deg);
-  }
-  88%,
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-.ai-step-content {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 1px;
-}
-
-.ai-step-title {
-  font-size: 14px;
-  line-height: 1.3;
-  color: var(--color-text-secondary);
-  text-align: left;
-  background: none;
-  border: none;
-  padding: 0;
-  margin: 0;
-  font-family: inherit;
-}
-
-.ai-step-title.clickable {
-  cursor: pointer;
-  transition: color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ai-step-title.clickable:hover {
-  color: var(--text-primary);
-}
-
-.ai-step-title.clickable:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--docs-focus-ring);
-  border-radius: 4px;
-}
-
-/* Step detail opens instantly, no animation */
-.ai-step-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-}
-
 /* ---- interactive mind map card (generate_mindmap) ---- */
 .ai-mindmap {
   margin-top: 12px;
@@ -10881,107 +10859,11 @@ body.docs-crop-active
   stroke: var(--color-ai-action);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ai-step-row,
-  .ai-step-icon.running svg,
-  .ai-work-group-summary.running .ai-work-group-label {
-    animation: none;
-  }
-}
-
-/* Running tool row: two grow/shrink brand dots */
-.ai-tool-chip-spinner {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 12px;
-}
-
-.ai-tool-chip-spinner::before,
-.ai-tool-chip-spinner::after {
-  content: '';
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--color-brand-secondary);
-}
-
-.ai-tool-chip-spinner::before {
-  animation: ai-tool-dot-grow 2s infinite;
-}
-
-.ai-tool-chip-spinner::after {
-  animation: ai-tool-dot-shrink 2s infinite;
-}
-
-@keyframes ai-tool-dot-grow {
-  0%,
-  100% {
-    transform: scale(0.333);
-    opacity: 0.45;
-  }
-  50% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-@keyframes ai-tool-dot-shrink {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(0.333);
-    opacity: 0.45;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ai-tool-chip-spinner::before,
-  .ai-tool-chip-spinner::after {
-    animation: none;
-    opacity: 0.65;
-  }
-}
-
-/* Elapsed run time next to the typing indicator */
+/* Row holding the typing indicator and its elapsed count */
 .ai-typing-row {
   display: inline-flex;
   align-items: baseline;
   gap: 8px;
-}
-
-.ai-elapsed {
-  font-size: 14px;
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-}
-
-/* caret: text glyph right after the label, always visible, rotates open */
-.ai-tool-chip-caret {
-  margin-left: 4px;
-  opacity: 0.7;
-  display: inline-block;
-  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ai-tool-chip-caret.open {
-  transform: rotate(90deg);
-}
-
-/* stream rows ease in */
-@keyframes ai-row-ease-in {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 /* expanded step detail: subtle gray card, no border */
@@ -11039,46 +10921,6 @@ body.docs-crop-active
 
 /* hover actions under assistant messages (copy / regenerate):
  * borderless 30px icon buttons, radius 8, hover = subtle gray fill */
-/* Hairline before the roll-back action; hidden unless an icon action precedes it */
-.ai-rollback-sep {
-  display: none;
-  width: 1px;
-  height: 14px;
-  align-self: center;
-  background: var(--border);
-}
-
-.ai-msg-tool-btn ~ .ai-rollback-sep {
-  display: block;
-}
-
-/* Quiet roll-back in the message toolbar (after copy/regenerate): dim at rest, solid on hover */
-.ai-rollback-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-  height: 30px;
-  border: none;
-  background: none;
-  color: var(--text-dim);
-  font-size: 12px;
-  font-family: inherit;
-  padding: 0 8px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.ai-rollback-btn:hover:not(:disabled) {
-  color: var(--text);
-  background: var(--hover);
-}
-
-.ai-rollback-btn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
 /* Tooltip: dark pill under the button, 0.3s hover delay */
 /* Global press feedback */
 .ai-continue-btn {
@@ -11166,20 +11008,15 @@ body.docs-crop-active
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 10px;
+  /* as tall as the "Selection only" pill beside it */
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0 10px;
   border-radius: var(--radius-30);
   background: var(--docs-brand-ghost);
   font-size: var(--text-caption);
   color: var(--color-brand-secondary);
   font-weight: 500;
-}
-
-.ai-scope-hint::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
 }
 
 .ai-scope-row {
@@ -11193,11 +11030,6 @@ body.docs-crop-active
 /* the chip's preview takes its own line under the chip and the Selection only pill */
 .ai-scope-row .ai-scope-preview {
   flex-basis: 100%;
-}
-
-/* "Selection only" (genoffice#3161): the track-changes pill, sized to sit beside the chip */
-.ai-scope-only-btn {
-  height: 22px;
 }
 
 .ai-scope-hint .ai-scope-label,
@@ -11668,22 +11500,71 @@ body.docs-crop-active
   color: var(--color-text-primary);
 }
 
-.ai-track-btn .ai-track-dot {
-  width: 6px;
-  height: 6px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--color-border-strong);
-}
-
 .ai-track-btn.on {
   border-color: var(--docs-brand-ring);
   background: var(--docs-brand-ghost-weak);
   color: var(--color-brand-secondary);
 }
 
-.ai-track-btn.on .ai-track-dot {
-  background: var(--color-brand-secondary);
+/* in the composer footer the pill is one of the 36px controls (Genspark's
+   toggle pill: a mark, then the label); the one in the selection row above
+   keeps the small size */
+.ai-input-footer .ai-track-btn {
+  gap: 4px;
+  height: 36px;
+  padding: 0 12px;
+  flex-shrink: 0;
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: 1.29;
+}
+
+.ai-input-footer .ai-track-btn svg {
+  flex-shrink: 0;
+}
+
+/* switched off it is still a live control: the secondary ink of Genspark's
+   Auto Prompt toggle, a step darker than the grey kept for hints and disabled things */
+.ai-input-footer .ai-track-btn:not(.on) {
+  border-color: var(--ai-chip-border);
+  color: var(--color-text-secondary);
+}
+
+/* hovering only lays a plate behind it: outline and ink stay as they are */
+.ai-input-footer .ai-track-btn:not(.on):hover {
+  background: var(--hover);
+  color: var(--color-text-secondary);
+}
+
+/* switched on: Genspark's active toggle — a tenth of the blue behind, the blue itself on the outline and ink */
+.ai-input-footer .ai-track-btn.on {
+  border-color: var(--color-brand-secondary);
+  background: color-mix(in srgb, var(--color-brand-secondary) 10%, transparent);
+  color: var(--color-brand-secondary);
+}
+
+.ai-input-footer .ai-track-btn.on:hover {
+  background: color-mix(in srgb, var(--color-brand-secondary) 15%, transparent);
+}
+
+/* Docs has one more pill in the row than the other editors, so the names run out of
+   room sooner. Both pills drop their label together, never one at a time, and only when
+   both really do not fit: "+" and send with their gaps take 96px, the tracking pill 104,
+   a typical model pill 138 - about 340px in all. */
+@container ai-input-footer (max-width: 340px) {
+  .ai-input-footer:has(.ai-track-btn) .ai-model-chip:has(.gs-provider-logo) {
+    gap: 4px;
+    padding: 0 8px;
+  }
+
+  .ai-input-footer:has(.ai-track-btn) .ai-model-chip:has(.gs-provider-logo) .ai-model-chip-text,
+  .ai-input-footer .ai-track-btn .ai-track-label {
+    display: none;
+  }
+
+  .ai-input-footer .ai-track-btn {
+    padding: 0 7px;
+  }
 }
 
 /* pending-revision summary above the composer: count + reject all / accept all */
@@ -11693,37 +11574,79 @@ body.docs-crop-active
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
-  padding: 8px 10px;
+  /* 12px at the sides: the count and the row text start on the composer's
+     content edge below, and the buttons end on it */
+  padding: 10px 12px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-12);
   background: var(--color-bg-subtle);
 }
 
 .ai-revision-bar .ai-revision-count {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 0;
+  gap: 6px;
+  /* the hover plate hugs the label; the negative margin keeps the text on the card's inset */
+  margin-inline: -6px auto;
+  padding: 4px 6px;
   border: 0;
+  border-radius: var(--radius-6);
   background: none;
   text-align: start;
   font: inherit;
   font-size: var(--text-caption);
-  color: var(--color-text-secondary);
+  font-weight: 500;
+  color: var(--text);
   cursor: pointer;
+}
+
+.ai-revision-bar .ai-revision-count:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 
 .ai-revision-bar .ai-revision-count:disabled {
   cursor: default;
 }
 
+/* reject all / accept all stay a pair at the card's end: the count's auto
+   margin takes the free space, so the shared send button's own auto margin
+   must not split it and strand "reject all" mid-row */
+.ai-revision-bar > .ai-queue-send {
+  margin-inline-start: 0;
+  /* the panel's one blue (the track-changes pill, the selection chips), not
+     the app accent beside it */
+  background: var(--color-ai-action);
+  color: var(--color-ai-action-text);
+}
+
+.ai-revision-bar > .ai-queue-send:hover:not(:disabled) {
+  background: var(--color-ai-action-hover);
+}
+
+/* one type size across the card */
+.ai-revision-bar > .ai-queue-send,
+.ai-revision-bar > .ai-queue-discard {
+  font-size: var(--text-caption);
+}
+
+/* one language for the whole card: reject is plain text, accept carries the
+   plate (filled up here, outlined on a row) */
+.ai-revision-bar > .ai-queue-discard {
+  border-color: transparent;
+}
+
+.ai-revision-bar > .ai-queue-discard:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+
 .ai-revision-chevron {
   width: 6px;
   height: 6px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
+  border-right: 1.2px solid var(--color-text-secondary);
+  border-bottom: 1.2px solid var(--color-text-secondary);
   transform: translateY(-2px) rotate(45deg);
 }
 
@@ -11731,97 +11654,165 @@ body.docs-crop-active
   transform: translateY(1px) rotate(-135deg);
 }
 
+/* the queued-edits card's list: one surface, rows inset from the card edge as
+   rounded plates, no rules between them. A row is a change: its kind, then
+   its text on one line — a rewrite takes two, the text that goes over the text
+   that comes. The kinds share a column sized by the longest of them, so the
+   text starts on one edge in every language */
 .ai-revision-list {
-  flex-basis: 100%;
-  margin: 0 -10px -8px;
-  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-content: start;
+  /* 100% is the card's content box; 8px of each side's padding is given back
+     so a row's plate stops 4px short of the card edge, concentric with its
+     corner, and the row text lines up with the count above */
+  flex-basis: calc(100% + 16px);
+  margin: -2px -8px -4px;
   max-height: 40vh;
   overflow-y: auto;
 }
 
 .ai-revision-row {
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--border);
+  /* opaque, so the actions can sit on the same fill and cover the text under them */
+  --ai-revision-row-fill: var(--color-bg-subtle);
+
+  position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: 10px;
+  /* a rewrite's kind sits on its first line, not between its two */
+  align-items: start;
+  padding: 7px 8px;
+  border-radius: var(--radius-8);
+  background: var(--ai-revision-row-fill);
   font-size: var(--text-caption);
+  line-height: 18px;
   cursor: pointer;
 }
 
-.ai-revision-row:last-child {
-  border-bottom: 0;
+.ai-revision-row:hover {
+  --ai-revision-row-fill: color-mix(in srgb, var(--text) 5%, var(--color-bg-subtle));
 }
 
-.ai-revision-row:hover,
 .ai-revision-row.active {
-  background: var(--hover);
+  --ai-revision-row-fill: color-mix(in srgb, var(--text) 9%, var(--color-bg-subtle));
 }
 
-.ai-revision-row-head {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+/* the kind is the quiet column, the text is what gets read */
+.ai-revision-row-kind {
   color: var(--color-text-secondary);
+  white-space: nowrap;
 }
 
-.ai-revision-row-head b {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.ai-revision-dot {
-  width: 6px;
-  height: 6px;
-  margin-inline-end: 2px;
-  border-radius: 50%;
-  background: var(--color-border-strong);
-}
-
-.ai-revision-dot.ins {
-  background: var(--success);
-}
-
-.ai-revision-dot.del {
-  background: var(--danger);
+.ai-revision-row-main {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
 }
 
 .ai-revision-row-text {
-  margin-top: 3px;
+  flex: 1;
+  min-width: 0;
   color: var(--text);
+  /* <ins> carries the new text of a rewrite: it reads as plain text here */
+  text-decoration: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.ai-revision-row-text.del {
-  text-decoration: line-through;
-  color: var(--color-text-secondary);
+/* a rewrite: the text that goes, struck and quiet, over the text that comes.
+   The one place the card strikes text — it is what tells the two lines apart */
+.ai-revision-row-pair {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
+/* a step lighter than the kind beside it: the strike adds weight of its own,
+   and this is the line that is going away */
+.ai-revision-row-pair > del {
+  color: var(--color-text-tertiary);
+  text-decoration: line-through;
+}
+
+/* header / footer / note / textbox: where a change outside the body lives */
+.ai-revision-row-where {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+/* accept / reject sit at the row's end and show for
+   the row under the pointer, the current row and keyboard focus. They carry
+   the row's fill, with a short fade ahead of them, so the text runs out under
+   them instead of being cut */
 .ai-revision-row-actions {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
   display: flex;
-  justify-content: flex-end;
-  gap: 4px;
-  margin-top: 6px;
+  align-items: center;
+  gap: 2px;
+  padding-inline-end: 8px;
+  border-start-end-radius: var(--radius-8);
+  border-end-end-radius: var(--radius-8);
+  background: var(--ai-revision-row-fill);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ai-revision-row-actions::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 100%;
+  width: 20px;
+  background: linear-gradient(to right, transparent, var(--ai-revision-row-fill));
+}
+
+.ai-revision-row-actions:dir(rtl)::before {
+  background: linear-gradient(to left, transparent, var(--ai-revision-row-fill));
+}
+
+.ai-revision-row:hover .ai-revision-row-actions,
+.ai-revision-row.active .ai-revision-row-actions,
+.ai-revision-row:focus-within .ai-revision-row-actions {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .ai-revision-reject,
 .ai-revision-accept {
-  padding: 3px 10px;
+  height: 24px;
+  padding: 0 8px;
   border: 1px solid transparent;
   border-radius: var(--radius-6);
   background: transparent;
   color: var(--color-text-secondary);
-  font-size: 11.5px;
+  font: inherit;
+  font-size: var(--text-caption);
+  line-height: 1;
   cursor: pointer;
 }
 
 .ai-revision-accept {
   border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.ai-revision-reject:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
   color: var(--text);
 }
 
-.ai-revision-reject:hover:not(:disabled),
 .ai-revision-accept:hover:not(:disabled) {
-  background: var(--surface);
   border-color: var(--color-border-strong);
 }
 
@@ -12070,16 +12061,6 @@ body.docs-crop-active
 .ai-panel-dragover {
   outline: 2px dashed var(--word-blue);
   outline-offset: -4px;
-}
-
-.ai-input-hint {
-  font-size: var(--text-caption);
-  color: var(--color-text-tertiary);
-  user-select: none;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* icon-only enter key: transparent button chrome, visuals come from brand-supplied PNGs
@@ -13612,7 +13593,8 @@ body.docs-crop-active
 
   /* the tab and non-breaking space marks are out of flow, so they can go entirely */
   .doc-fmt-nbsp::after,
-  .doc-tab::after {
+  .doc-tab::after,
+  .doc-fmt-spaces {
     display: none !important;
   }
 
@@ -13759,7 +13741,8 @@ body.docs-crop-active
     display: block;
   }
 
-  .pv-toolbar {
+  .pv-toolbar,
+  .pv-export-veil {
     display: none !important;
   }
 
@@ -13781,6 +13764,15 @@ body.docs-crop-active
 
   .pv-page:last-child {
     break-after: auto;
+  }
+
+  /* a sheet lying the other way from the job's paper prints turned a quarter
+     counter-clockwise, its top along the paper's left edge (print-turn.ts);
+     a transform, so the sheet's own layout stays as paginated */
+  .pv-page.pv-print-turn {
+    transform-origin: 0 0;
+    transform: translateY(calc(var(--page-w) * var(--pv-turn-scale, 1))) rotate(-90deg)
+      scale(var(--pv-turn-scale, 1));
   }
 
   /* grouped export: the job's last page is rarely :last-child; its forced
@@ -15564,21 +15556,22 @@ ruby.doc-ruby[data-ruby-align='right'] > rt {
   display: inline-flex;
 }
 
+/* The pen glyphs are one shared family (@genoffice/ui InkPenGlyph): the
+ * outline is the toolbar ink and the pen's colour — `--ink-pen-color`, set by
+ * the slot — fills the tip alone. Stroked in the pen's own colour, a pale ink
+ * (the default yellow highlighter, white) vanished into the band. */
+
+/* colour samples wear a hairline, so a pale one keeps its edge */
+.ink-pen-bar,
+.ink-pen-preview > span,
+.ink-width-dot {
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--toolbar-ink) 55%, transparent);
+}
+
 .ink-pen-bar {
   width: 28px;
   height: 3px;
   border-radius: 2px;
-}
-
-.ink-pen-slot > .rb-caret-svg {
-  position: absolute;
-  right: 2px;
-  bottom: 2px;
-}
-
-.ink-pen-slot.active .ink-pen-bar {
-  width: 22px;
-  margin-right: 12px;
 }
 
 .ink-pen-pop {
@@ -20945,9 +20938,10 @@ span[data-ea-brackets='curly']::after {
   background: var(--docs-pg-divider);
 }
 
-/* AI pane = Pages' inspector: grey well, hairline dividers, white fields */
+/* AI pane: a white reading surface, as the assistant panes of Word, Google
+   Docs and Genspark are; the hairlines are the chrome's */
 .ai-panel {
-  background: var(--docs-pg-sidebar);
+  border-left-color: var(--docs-pg-hairline);
   border-right-color: var(--docs-pg-hairline);
 }
 
@@ -20956,25 +20950,11 @@ span[data-ea-brackets='curly']::after {
   border-bottom-color: var(--docs-pg-hairline);
 }
 
-.ai-starter {
-  background: var(--surface);
-  border-color: var(--docs-pg-hairline);
-}
-
-.ai-starter:hover {
-  background: var(--surface);
-  border-color: var(--border-strong);
-}
-
 .status-bar {
   font-size: 11px;
   color: var(--docs-pg-label);
   background: var(--ribbon-frame-bg);
   border-top-color: var(--docs-pg-hairline);
-}
-
-.ai-composer {
-  background: transparent;
 }
 
 /* Pages-style rounding: 5px plates for hover/press */
@@ -21264,6 +21244,8 @@ span[data-ea-brackets='curly']::after {
   justify-content: flex-start;
   padding-top: 1.5px;
   gap: 11.5px;
+  /* the pen glyph's outline is a toolbar glyph like its neighbours' */
+  color: var(--docs-pg-icon);
 }
 
 .ribbon-body .ink-pen-glyph > svg[width='28'] {
@@ -21273,17 +21255,108 @@ span[data-ea-brackets='curly']::after {
   stroke-width: 0.8;
 }
 
+/* Pen slots: a glyph plate, and a split pill once the pen is armed.
+ * The whole 44x58 slot used to take the plate, an accent border and a caret
+ * tucked into its bottom corner, and the ink bar shrank to make room. Now the
+ * glyph wears a 28x28 plate on the big buttons' glyph line, as wide as the
+ * ink bar under it on the caption line. Armed (a second click opens the pen's
+ * properties) the plate becomes a split pill 36px wide — a big button's plate
+ * — in two halves: the glyph, then the caret 6px after it. The half under
+ * the pointer takes a darker step, as on Paste or the Eraser. Arming never
+ * moves the glyph: 10px of plate before it either way. */
+.ribbon:not(.ribbon-compact) .ribbon-body .ink-pen-slot,
+.ribbon:not(.ribbon-compact) .ribbon-body .ink-pen-slot:not(:disabled):hover,
+.ribbon:not(.ribbon-compact) .ribbon-body .ink-pen-slot.active,
+.ribbon:not(.ribbon-compact) .ribbon-body .ink-pen-slot.active.armed,
+.ribbon:not(.ribbon-compact) .ribbon-body .ink-pen-slot.active.armed:hover:not(:disabled) {
+  display: inline-grid;
+  grid-template-columns: 21px 15px;
+  grid-template-rows: 28px 3px;
+  gap: 8.5px 0;
+  place-content: start;
+  justify-items: start;
+  width: 44px;
+  height: 59px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .ink-pen-glyph {
+  grid-area: 1 / 1 / 2 / 3;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: flex-start;
+  width: 28px;
+  height: 28px;
+  /* the 8px glyph sits 7px inside its 22px box: 10px of plate before it */
+  padding-left: 3px;
+  border-radius: 5px;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .ink-pen-glyph > svg[width='28'] {
+  /* keeps its 22px in the armed half, which is narrower than the box */
+  flex: none;
+  margin: 0;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .ink-pen-caret {
+  grid-area: 1 / 2;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 15px;
+  height: 28px;
+  padding-left: 3px;
+  border-radius: 0 5px 5px 0;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .ink-pen-caret > .rb-caret-svg {
+  margin: 0;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .ink-pen-bar {
+  grid-area: 2 / 1 / 3 / 3;
+}
+
+.ribbon:not(.ribbon-compact)
+  .ribbon-body
+  .ink-pen-slot:not(.active):not(:disabled):hover
+  .ink-pen-glyph {
+  background: var(--docs-pg-hover);
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .ink-pen-slot.active .ink-pen-glyph {
+  grid-area: 1 / 1;
+  width: 21px;
+  border-radius: 5px 0 0 5px;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .ink-pen-slot.active .ink-pen-glyph,
+.ribbon:not(.ribbon-compact) .ribbon-body .ink-pen-slot.active .ink-pen-caret {
+  background: var(--docs-pg-pressed);
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .ink-pen-slot.active:not(:disabled) .ink-pen-glyph:hover,
+.ribbon:not(.ribbon-compact) .ribbon-body .ink-pen-slot.active:not(:disabled) .ink-pen-caret:hover {
+  background: linear-gradient(var(--docs-pg-hover), var(--docs-pg-hover)), var(--docs-pg-pressed);
+}
+
 .ribbon-compact .ink-pen-slot {
   padding-top: 1px;
   gap: 4px;
 }
 
 /* Two-row stacks sit on the big buttons' two lines: row centres on the glyph
- * line (24.5px) and the caption line (50px), 25.5px apart. They were 27px
- * apart and centred on the band, so both rows hung 2-3.5px low. */
+ * line (27.5px under the band's top) and the caption line (53px), 25.5px
+ * apart. The 47.5px stack is centred on the band; half a pixel over it sets
+ * the rows on whole device pixels (55.5 -> 77.5 and 81 -> 103). */
 .ribbon-body .rb-col.rb-pair:not(.rb-col-wide) {
-  gap: 4.5px;
-  margin-bottom: 5.5px;
+  /* 22px rows: 3.5px between them is the 25.5px pitch (4.5px ended the second
+     row half a pixel under the caption row) */
+  gap: 3.5px;
+  margin-top: 0.5px;
 }
 
 /* Layout ▸ Indent / Spacing: the "Indent" / "Spacing" head stacked above its
@@ -21297,7 +21370,7 @@ span[data-ea-brackets='curly']::after {
   align-content: center;
   column-gap: 6px;
   row-gap: 3.5px;
-  margin-bottom: 5.5px;
+  margin-top: 0.5px;
 }
 
 .ribbon-body .layout-col:has(> .layout-col-head) > .layout-col-head {
@@ -21315,7 +21388,7 @@ span[data-ea-brackets='curly']::after {
 
 .ribbon-compact .rb-col.rb-pair,
 .ribbon-compact .layout-col:has(> .layout-col-head) {
-  margin-bottom: 0;
+  margin-top: 0;
 }
 
 .ribbon-compact .layout-col:has(> .layout-col-head) {
@@ -21916,4 +21989,292 @@ span[data-ea-brackets='curly']::after {
 .ribbon:not(.ribbon-compact) .ribbon-body > .ribbon-sep {
   margin-top: 6px;
   margin-bottom: 6px;
+}
+
+/* ---- stacks keep to the band's row lines ----
+ * The band has three sets of lines: a big button's glyph and caption lines,
+ * the two-row stacks on those same two lines (22px rows, ending at the
+ * caption row's bottom), and the three-row stacks on 20px rows. A few stacks
+ * on the contextual tabs sat on none of them. Compact density lays stacks out
+ * as single rows and is left alone. */
+
+/* Table Design ▸ the six style options are check boxes, not glyphs: a 13px box
+   has room to spare in a 20px row, and at 20px rows a pixel apart the column
+   ran the full height of the band. Three 17px rows, centred like the gallery
+   and the pen fields beside it. */
+.ribbon:not(.ribbon-compact) .ribbon-body .table-style-options {
+  grid-template-rows: repeat(3, 17px);
+  row-gap: 0;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .table-style-options > button {
+  height: 17px;
+  min-height: 17px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Rows of icon buttons are two-row stacks too. Home's Font and Paragraph rows
+   stood on their own lines (26px plates 4px apart, centred on the band), so
+   their second row of glyphs hung 5px under the big buttons' captions. They
+   take the two-row lines like every other stack: 22px plates 25.5px apart
+   around the same 18px glyphs, the font fields as tall as their row.
+
+   Shape Format ▸ Text is the same form (bold / italic / underline / colour
+   over the four alignments). As three 20px rows with the Text Direction field
+   for a third, the plates overlapped and the field stood over the alignment
+   buttons; the field stands beside the rows on the band's middle line, like
+   Outline Weight. */
+.ribbon:not(.ribbon-compact)
+  .ribbon-body
+  :is(.rb-font-group, .rb-col:not(.rb-pair):has(> .rb-row + .rb-row)) {
+  justify-content: center;
+  gap: 3.5px;
+  margin-top: 0.5px;
+}
+
+.ribbon:not(.ribbon-compact)
+  .ribbon-body
+  :is(.rb-font-group, .rb-col:not(.rb-pair):has(> .rb-row + .rb-row))
+  > .rb-row
+  :is(.rb-icon, .rb-caret, .rb-select):not([data-rb-panel] *) {
+  height: 22px;
+}
+
+/* ---- colour bars: the glyph and its bar are centred as one ----
+ * A glyph that carries a colour bar is one glyph. The glyph used to stand on
+ * the row's line like its neighbours with the bar hung under it, 3px clear,
+ * so the pair ran 3.5px below the row's middle and the bar stood under every
+ * neighbour's ink (and, on a 22px row, half a pixel out of the plate). Word
+ * centres the pair on the row instead: the glyph a little higher, the bar
+ * close under it. Here the glyph box stands 2.5px higher and the bar 1px
+ * closer to it, a pixel clear of the glyph's ink: the pair runs 8px either
+ * side of the row's middle, inside the 22px plate. Compact density is left
+ * alone. */
+.ribbon:not(.ribbon-compact) .ribbon-body .rb-icon .rb-color-glyph-svg {
+  top: -2.5px;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .rb-icon .rb-color-glyph-svg .rb-color-bar {
+  top: calc(100% - 2.5px);
+}
+
+/* ---- the two lines stand 3px under the band's centre ----
+ * A big button is a 28px glyph plate over a block of two caption lines,
+ * centred on the band. Most captions take one line (every one of them in
+ * CJK), so the glyph and its caption stood 6.5px
+ * above the band's middle, and above the rules between groups. The button
+ * stands 3px lower, its glyph line 27.5px and its caption line 53px under the
+ * band's top; the ⌄ plate of a split button, the pen slots and the wide small
+ * buttons (Insert ▸ Pages and Links, drawn as big buttons), which stand on
+ * the same glyph line, go with it. A caption of two lines ends 3px lower than
+ * it did. With the captions gone the bare plates are centred on the band. */
+.ribbon:not(.ribbon-compact)
+  .ribbon-body
+  :is(.rb-big, .rb-big-split-caret, .ink-pen-slot, .rb-col-wide .rb-small):not([data-rb-panel] *) {
+  position: relative;
+  top: 3px;
+}
+
+.ribbon:not(.ribbon-compact)
+  .ribbon-body:has(.rb-group-tight, .rb-big-tight)
+  :is(.rb-big, .rb-big-split-caret, .rb-col-wide .rb-small):not([data-rb-panel] *),
+.ribbon:not(.ribbon-compact)
+  .ribbon-body
+  .rb-col-wide.rb-col-tight
+  .rb-small:not([data-rb-panel] *) {
+  top: 0;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .rb-col:not(.rb-pair):has(> .rb-row + .rb-row) + .gs-dd {
+  margin-left: 6px;
+}
+
+/* compact density keeps the 4px the field stood from the buttons as their
+   third row */
+.ribbon-compact .ribbon-body .rb-col:not(.rb-pair):has(> .rb-row + .rb-row) + .gs-dd {
+  margin-left: 2px;
+}
+
+/* Shape Format ▸ Shape Fill / Shape Outline: the colour bar stood beside the
+   glyph and pushed it off the plate's centre. It goes under the glyph, inside
+   the plate and 1.5px clear of its edge: the 16 x 4 bar of the small colour
+   buttons, in the same place on its plate. */
+.ribbon:not(.ribbon-compact)
+  .ribbon-body
+  .rb-big-icon:not(.rb-big-icon-colored):has(> .rb-color-bar) {
+  position: relative;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .rb-big-icon:not(.rb-big-icon-colored) > .rb-color-bar {
+  position: absolute;
+  bottom: 1.5px;
+  left: 50%;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+/* Header & Footer ▸ Options and Position, Table Layout ▸ Cell Size: two rows
+   that were centred on the band with their own gaps (2px, 4px) and so ended
+   2-5px below every other two-row stack. They take the two-row lines: 22px
+   rows, 25.5px apart, ending with the caption row. */
+.ribbon:not(.ribbon-compact)
+  .ribbon-body
+  .rb-col:not(.rb-pair, .rb-col-wide):has(> * + *):not(:has(> * + * + *, > .rb-row)),
+.ribbon:not(.ribbon-compact)
+  .ribbon-body
+  .table-tool-inset:not(:has(> * + *))
+  > .table-size-inputs {
+  justify-content: center;
+  gap: 3.5px;
+  margin-top: 0.5px;
+}
+
+.ribbon:not(.ribbon-compact)
+  .ribbon-body
+  .rb-col:not(.rb-pair, .rb-col-wide):has(> * + *):not(:has(> * + * + *, > .rb-row))
+  > * {
+  box-sizing: border-box;
+  height: 22px;
+  min-height: 22px;
+}
+
+/* a field is as tall as its row: the distance boxes were 24px */
+.ribbon:not(.ribbon-compact) .ribbon-body .hf-distances input {
+  height: 22px;
+}
+
+/* Insert ▸ Field and Object: a split button's inner button kept its own 21px
+   or 22px in the stack's 20px row, so the stack ran half a pixel past its
+   lines at each end and a hover plate lay over the row beside it. */
+.ribbon:not(.ribbon-compact)
+  .ribbon-body
+  .rb-col:not(.rb-pair, .rb-col-wide):has(> * + * + *)
+  > .rb-split-wrap
+  > .rb-small {
+  box-sizing: border-box;
+  height: 20px;
+  min-height: 20px;
+}
+
+/* Table Layout ▸ Formula: the "fx" glyph is text on a 28px line inside the
+   plate's 3px padding, which made the plate 34px and dropped the caption 3px
+   below every other. A 22px line, like the 22px glyphs. */
+.ribbon:not(.ribbon-compact) .ribbon-body .rb-big-icon > .rb-big-glyph {
+  line-height: 22px;
+}
+
+/* Picture Format ▸ Size: height and width over a row of Lock Aspect Ratio and
+   Reset Size stood 72px tall in the band's 68px. The two fields take the
+   two-row lines and the other two controls stand beside them on the same two
+   lines, the way Word puts the check box beside its size fields. */
+.ribbon:not(.ribbon-compact)
+  .ribbon-body
+  .table-tool-inset:has(> .table-size-inputs + .table-tool-row) {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.ribbon:not(.ribbon-compact)
+  .ribbon-body
+  .table-tool-inset:has(> .table-size-inputs + .table-tool-row)
+  > .table-tool-row {
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3.5px;
+  margin-top: 0.5px;
+}
+
+.ribbon:not(.ribbon-compact)
+  .ribbon-body
+  .table-tool-inset:has(> .table-size-inputs + .table-tool-row)
+  > .table-tool-row
+  > * {
+  box-sizing: border-box;
+  height: 22px;
+  min-height: 22px;
+}
+
+/* the size fields of the table and picture tabs wore the browser's own inset
+   border: the hairline, padding and height of the Layout tab's number fields */
+.ribbon-body .table-size-inputs input {
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--border-strong);
+}
+
+/* Shading, Pen Color, Page Color: the colour bar ran the width of the plate
+   and hung 3px under it. The same 16 x 4 bar under the glyph, inside the
+   plate, as on Shape Fill and Shape Outline; the glyph stands 6.5px left of
+   the plate's centre, beside its chevron. */
+.ribbon:not(.ribbon-compact) .ribbon-body .rb-big-icon-colored .rb-color-bar {
+  right: auto;
+  bottom: 1.5px;
+  left: calc(50% - 6.5px);
+  width: 16px;
+  transform: translateX(-50%);
+}
+
+/* ---- contextual tabs: the same cell between groups ----
+ * The table, picture, shape and header tabs keep their groups in a wrapper,
+ * so their separators missed the flexible cell of the other tabs: a fixed
+ * 1px rule, 21px from group to group and 4px taller than the icon rows. The
+ * wrapper steps out of the layout and its groups and separators stand on the
+ * band's own row, where the cell is 24px from group to group with room to
+ * spare, gives that room back first when the band is short, and follows the
+ * tight, snug and captionless rungs like every other separator. Compact
+ * density keeps the wrapper (it scrolls its stacks) and its own rules. */
+.ribbon:not(.ribbon-compact) .ribbon-body > :is(.table-ribbon-body, .hf-ribbon-body) {
+  display: contents;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body > :is(.table-ribbon-body, .hf-ribbon-body) > .ribbon-sep {
+  flex: 0 1 16px;
+  width: auto;
+  min-width: 13px;
+  margin: 6px 0;
+  background: linear-gradient(var(--docs-pg-divider), var(--docs-pg-divider)) center / 1px 100%
+    no-repeat;
+}
+
+.ribbon:not(.ribbon-compact)
+  .ribbon-body.rb-band-tight
+  > :is(.table-ribbon-body, .hf-ribbon-body)
+  > .ribbon-sep {
+  min-width: 8px;
+}
+
+.ribbon:not(.ribbon-compact)
+  .ribbon-body.rb-band-snug
+  > :is(.table-ribbon-body, .hf-ribbon-body)
+  > .ribbon-sep {
+  min-width: 2px;
+}
+
+.ribbon:not(.ribbon-compact)
+  .ribbon-body:has(.rb-group-tight, .rb-big-tight)
+  > :is(.table-ribbon-body, .hf-ribbon-body)
+  > .ribbon-sep {
+  flex: 0 0 1px;
+  min-width: 1px;
+  margin-right: -0.5px;
+  margin-left: -0.5px;
+}
+
+/* Table Design's first group pads 6px a side where a group pads 4px, which
+   put its content 2px further from the cell than its neighbour's */
+.ribbon:not(.ribbon-compact) .ribbon-body .table-tool-group {
+  padding-right: 4px;
+  padding-left: 4px;
+}
+
+/* compact density ▸ Table Design: the three option rows stood 62px in the
+   45px band. One row, as every other stack lies in the compact band; the
+   band's own sideways scroll carries the width. */
+.ribbon-compact .ribbon-body .table-style-options {
+  grid-template-rows: none;
+  column-gap: 10px;
 }
