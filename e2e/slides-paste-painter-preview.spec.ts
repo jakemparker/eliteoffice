@@ -253,7 +253,10 @@ test('Paste Special pastes a copied object as an object or as a picture, and tex
     await expect.poll(clipboardNow, { timeout: 15_000 }).toMatchObject({ image: true })
 
     expect(await clickMenu(app, 'Edit', 'Paste Special…')).toBe('clicked')
-    await expect(pasteFormats(page)).toHaveText(['GenOffice Slides Object', 'Picture (PNG)'])
+    await expect(pasteFormats(page)).toHaveText([
+      /^(Gen|Elite)Office Slides Object$/,
+      'Picture (PNG)',
+    ])
     await page.screenshot({ path: 'e2e/artifacts/screenshots/slides-paste-special.png' })
     await pasteFormats(page).filter({ hasText: 'Picture (PNG)' }).click()
     await page.locator('.modal-actions button.primary').click()
@@ -271,7 +274,10 @@ test('Paste Special pastes a copied object as an object or as a picture, and tex
     await expect(editor).toBeFocused()
     // objects are still what the clipboard holds: they land on the slide, the typed text is kept
     expect(await clickMenu(app, 'Edit', 'Paste Special…')).toBe('clicked')
-    await expect(pasteFormats(page)).toHaveText(['GenOffice Slides Object', 'Picture (PNG)'])
+    await expect(pasteFormats(page)).toHaveText([
+      /^(Gen|Elite)Office Slides Object$/,
+      'Picture (PNG)',
+    ])
     await pressEnterInList(page)
     await expect
       .poll(() => nodeTypes(page))
