@@ -29,6 +29,7 @@ import {
   activeProvider,
   defaultAiSettings,
   GENSPARK_LLM_BASE_URLS,
+  providerUsesCliLogin, // EliteOffice: subscription CLIs
   resolveAiSettings,
 } from '@genoffice/ai-provider'
 import { gskApiKey } from '@genoffice/ai-search'
@@ -3324,9 +3325,18 @@ async function fastRound(
 
 /** A request takes a second or two: one that has said nothing by now has stalled, and asking again is quicker than waiting it out. */
 const LLM_FIRST_TRY_MS = 20_000
+const CLI_FIRST_TRY_MS = 120_000 // EliteOffice
+
+/** EliteOffice: a subscription CLI starts a program for every turn, so a slow first answer is not a stall */
+function firstTryMs(): number {
+  if (chosenVoiceModels(voiceModels(), Boolean(gskApiKey())).fast !== 'main')
+    return LLM_FIRST_TRY_MS
+  const target = mainModel()
+  return target && providerUsesCliLogin(target.provider) ? CLI_FIRST_TRY_MS : LLM_FIRST_TRY_MS
+}
 
 async function complete(request: ChatRequest, signal: AbortSignal): Promise<ChatMessage> {
-  const stalled = AbortSignal.timeout(LLM_FIRST_TRY_MS)
+  const stalled = AbortSignal.timeout(firstTryMs())
   try {
     return await fastRound(voiceModels(), request, AbortSignal.any([signal, stalled]))
   } catch (error) {
