@@ -32,6 +32,7 @@ const api: WhiteboardApi = {
   exportVisio: (only) => ipcRenderer.invoke(ipc.exportVisio, only),
   insertPicture: (target, dataUrl, width, height) =>
     ipcRenderer.invoke(ipc.insertPicture, target, dataUrl, width, height),
+  generatePicture: (prompt, aspect) => ipcRenderer.invoke(ipc.generatePicture, prompt, aspect),
   copyPicture: (dataUrl, width, height) =>
     ipcRenderer.invoke(ipc.copyPicture, dataUrl, width, height),
   openLink: (link) => ipcRenderer.send(ipc.openLink, link),
@@ -39,6 +40,8 @@ const api: WhiteboardApi = {
   copiedObjects: () => ipcRenderer.invoke(ipc.copiedObjects),
   onCopied: (listener) => subscribe(ipc.copied, listener),
   onSaved: (listener) => subscribe(ipc.saved, listener),
+  onPath: (listener) => subscribe(ipc.path, listener),
+  onChromePressed: (handler) => subscribe(ipc.chromePressed, () => handler()),
   onSaveRequested: (listener) => subscribe(ipc.requestSave, listener),
   onApplyOps: (listener) => subscribe(ipc.applyOps, listener),
   opsApplied: (id, result) => ipcRenderer.send(ipc.opsApplied, id, result),

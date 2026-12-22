@@ -721,6 +721,8 @@ export const pl = {
   appVisualHintEdit:
     'Przeciągnij, aby przenieść · uchwyty do zmiany rozmiaru · kliknij dwukrotnie, aby edytować',
   appVisualHint: 'Przeciągnij, aby przenieść · uchwyty do zmiany rozmiaru',
+  appVisualHintImage:
+    'Przeciągnij, aby przenieść · uchwyty do zmiany rozmiaru · kliknij dwukrotnie, aby wyświetlić',
   appDeleteVisualTitle: 'Usuń ten obiekt',
   appDrawingObject: 'Obiekt rysunkowy',
   appImageLoadFailed: 'Nie można załadować obrazu.',
@@ -1489,6 +1491,7 @@ export const pl = {
   appFindTitle: 'Znajdź i zaznacz ⌘F',
   appReplace: 'Zamień',
   appGoTo: 'Przejdź do',
+  appFindSelect: 'Znajdź i zaznacz',
   appModeReady: 'Gotowy',
   appModeEnter: 'Wprowadź',
   appModeEdit: 'Edycja',
@@ -1616,6 +1619,7 @@ export const pl = {
   appVisualSizeProperties: 'Rozmiar i właściwości…',
   appVisualHyperlink: 'Hiperłącze…',
   appVisualEmbedInCell: 'Osadź obraz w komórce',
+  appVisualViewImage: 'Wyświetl obraz',
   appVisualEmbedFailed: 'Nie udało się osadzić tego obrazu w komórce.',
   appVisualDelete: 'Usuń',
   appVisualArranged: 'Obiekt zaktualizowany — zapisz za pomocą ⌘S.',

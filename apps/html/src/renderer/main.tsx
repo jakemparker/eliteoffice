@@ -15,9 +15,12 @@ import '@genoffice/ui/dropdown.css'
 import '@genoffice/ui/find-panel.css'
 import '@genoffice/ui/color-picker.css'
 import '@genoffice/ui/ribbon-collapse.css'
+import '@genoffice/ui/ribbon-edge-scroll.css'
 import '@genoffice/ui/ai-panel-prefs.css'
 import '@genoffice/ui/ai-scope-quote.css'
+import '@genoffice/ui/ai-composer.css'
 import '@genoffice/ui/image-dialogs.css'
+import 'katex/dist/katex.min.css'
 import './styles.css'
 
 installScreenTips()

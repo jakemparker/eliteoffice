@@ -239,6 +239,37 @@ function ensurePlatformHelpers() {
   }
 }
 
+// Desktop sidecar of the experimental voice control (read and operate other
+// applications). Universal on macOS so either arch package can run it. A
+// compile failure only warns: without the sidecar the voice tools for other
+// applications are simply not offered.
+const DESKTOP_SIDECAR = 'native/desktop-sidecar'
+
+function ensureDesktopSidecar() {
+  try {
+    if (process.platform === 'darwin') {
+      const out = join(__dirname, DESKTOP_SIDECAR)
+      const src = `${out}.swift`
+      const slices = ['arm64', 'x86_64'].map((arch) => {
+        const slice = `${out}.${arch}`
+        execFileSync('swiftc', ['-O', src, '-target', `${arch}-apple-macos12`, '-o', slice], {
+          stdio: 'inherit',
+        })
+        return slice
+      })
+      execFileSync('lipo', ['-create', ...slices, '-output', out], { stdio: 'inherit' })
+      for (const slice of slices) rmSync(slice, { force: true })
+    } else if (process.platform === 'win32') {
+      execFileSync(process.execPath, [join(__dirname, 'native/build-win.mjs')], {
+        stdio: 'inherit',
+      })
+    }
+  } catch (err) {
+    rmSync(join(__dirname, DESKTOP_SIDECAR), { force: true })
+    console.warn(`desktop sidecar not built, voice control ships without it: ${err}`)
+  }
+}
+
 // Dual-arch packs share one extraResources path, so the shipped helper must be
 // a lipo fat binary. A stale host-arch build (dev path above) is rebuilt in
 // place; if a universal build cannot be produced, packaging aborts — otherwise
@@ -590,6 +621,7 @@ const FILE_ASSOCIATIONS = [
     ext: 'whiteboard',
     name: 'AI Whiteboard Document',
     role: 'Editor',
+    icon: 'whiteboard',
     mimeType: 'application/x-genoffice-whiteboard',
   },
   {
@@ -597,12 +629,14 @@ const FILE_ASSOCIATIONS = [
     ext: 'vsdx',
     name: 'Visio Drawing',
     role: 'Viewer',
+    icon: 'whiteboard',
     mimeType: 'application/vnd.ms-visio.drawing',
   },
   {
     ext: 'vsdm',
     name: 'Visio Macro-Enabled Drawing',
     role: 'Viewer',
+    icon: 'whiteboard',
     mimeType: 'application/vnd.ms-visio.drawing.macroEnabled.12',
   },
 ]
@@ -678,6 +712,8 @@ const config = {
       from: '../../packages/pdf2docx/ocr-helper/win-ocr.exe',
       to: 'ocr/win-ocr.exe',
     },
+    { from: 'native/desktop-sidecar', to: 'native/desktop-sidecar' },
+    { from: 'native/desktop-sidecar.exe', to: 'native/desktop-sidecar.exe' },
     {
       from: '../../node_modules/@genspark/cli',
       to: 'gsk/node_modules/@genspark/cli',
@@ -761,7 +797,11 @@ const config = {
     // audio-input entitlement, and macOS asks for it with this text
     extendInfo: {
       NSMicrophoneUsageDescription:
-        'EliteOffice records your narration when you record a slide show.',
+        'EliteOffice records your narration when you record a slide show, and listens for your commands while voice control is on.',
+      // Photo Booth's library sits behind the Photos permission; without this text macOS refuses
+      // the read with no prompt
+      NSPhotoLibraryUsageDescription:
+        'EliteOffice reads a photo another application saved to your library when you ask voice control to use it.',
     },
     notarize: true,
     extraResources: [
@@ -861,6 +901,16 @@ const config = {
       },
     ],
   },
+  // Read by AppImage managers; the update source itself is the .upd_info
+  // section written by scripts/linux-appimage-update-info.cjs.
+  appImage: {
+    desktop: {
+      entry: {
+        'X-AppImage-Homepage': 'https://github.com/genspark-ai/genoffice',
+        'X-AppImage-UpdateURL': 'https://github.com/genspark-ai/genoffice',
+      },
+    },
+  },
   // Same "@genoffice/shell" problem as executableName above: the default deb
   // artifact name derives from package.json "name", and the scope's "/" makes
   // fpm treat "@genoffice" as a directory. Spell the published name out
@@ -910,6 +960,7 @@ const config = {
   },
   beforePack: async (context) => {
     ensurePlatformHelpers()
+    ensureDesktopSidecar()
     assertExtraResourceSources()
     ensureThirdPartyNotices()
     assertModuleTreesPresent()

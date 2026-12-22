@@ -20,6 +20,7 @@ const { mkdirSync, readFileSync, writeFileSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const { join } = require('node:path')
 
+const REPO_URL = 'https://github.com/jakemparker/eliteoffice'
 const MAINTAINER = 'EliteOffice <jakemparker@users.noreply.github.com>'
 
 /** Upstream script text with the package's own paths and names moved to EliteOffice */
@@ -55,6 +56,14 @@ function applyEliteOfficeLinux(config, buildDir) {
     config.linux.executableName = 'eliteoffice'
     config.linux.maintainer = MAINTAINER
     config.linux.vendor = MAINTAINER
+  }
+  // AppImage managers (AppImageUpdate, AppManager…) read these: upstream's
+  // would offer GenOffice as the update for an EliteOffice AppImage
+  const appImageEntry = config.appImage?.desktop?.entry
+  if (appImageEntry) {
+    for (const key of ['X-AppImage-Homepage', 'X-AppImage-UpdateURL']) {
+      if (appImageEntry[key]) appImageEntry[key] = REPO_URL
+    }
   }
   const afterInstall = generatedScript(buildDir, 'linux-after-install.sh')
   const afterRemove = generatedScript(buildDir, 'linux-after-remove.sh')

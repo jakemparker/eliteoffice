@@ -47,6 +47,15 @@ import {
   type ViewMode,
 } from './components/Ribbon'
 import { CropDialog, CutoutDialog, type ImageDialogLabels } from '@genoffice/ui'
+import {
+  scrolledTo,
+  viewError,
+  viewFlow,
+  viewOk,
+  viewTimes,
+  type ViewReply,
+  type ViewRequest,
+} from '@genoffice/ui/view-control'
 import { FloatToolbar } from './components/FloatToolbar'
 import { RedactDialog } from './components/RedactDialog'
 import { redactClearPlan, redactMarkPlan, type RedactPlan } from './document/redact-edit'
@@ -239,6 +248,9 @@ export default function App() {
   const frameVersionsRef = useRef<Set<number>>(new Set())
   /** window scroll of the running frame, restored after an edit reloads it */
   const frameScrollRef = useRef<number | null>(null)
+  const viewAtRef = useRef<((at: { moved: boolean; top: number; range: number }) => void) | null>(
+    null,
+  )
   /** bumped on every text change; AI staleness checks compare against lastManualVersionRef */
   const versionRef = useRef(0)
   const lastManualVersionRef = useRef(0)
@@ -437,6 +449,9 @@ export default function App() {
     setHistoryState((prev) => (prev.undo === undo && prev.redo === redo ? prev : { undo, redo }))
   }, [])
 
+  /** told of every text change (the AI panel retires an undoable roll-back when the document moves on) */
+  const docListenersRef = useRef(new Set<() => void>())
+
   /** every text change goes through here so the version counter and the map cache stay coherent */
   const commitText = useCallback(
     (next: string, manual: boolean, preservePending = false) => {
@@ -455,6 +470,7 @@ export default function App() {
       }
       setText(next)
       refreshHistory()
+      for (const handler of docListenersRef.current) handler()
     },
     [refreshHistory],
   )
@@ -496,6 +512,58 @@ export default function App() {
   const flushStylesRef = useRef<(() => void) | null>(null)
   const flushDraftsRef = useRef<(() => void) | null>(null)
   /** land live style pokes and open panel drafts in the source before anything reads, saves or edits it */
+  // experimental voice control hands a request to the panel from the main process
+  useEffect(() => {
+    const ask = (event: Event): void => {
+      const text = (event as CustomEvent<unknown>).detail
+      if (typeof text === 'string' && text.trim()) {
+        setAiOpen(true)
+        setAiPreset({ text, nonce: Date.now() })
+      }
+    }
+    window.addEventListener('genoffice:ask-assistant', ask)
+    return () => window.removeEventListener('genoffice:ask-assistant', ask)
+  }, [])
+
+  // voice control ("scroll down", "zoom in"): the shell evaluates this hook
+  useEffect(() => {
+    ;(window as unknown as Record<string, unknown>).__genofficeControl = (req: {
+      cmd: string
+      view?: ViewRequest
+    }): ViewReply | Promise<ViewReply> => {
+      if (req.cmd !== 'view' || !req.view) {
+        return viewError('unsupported', 'an HTML tab only moves its view')
+      }
+      if (status !== 'ready') return { status: 'not_ready' }
+      const request = req.view
+      const flow = (scroller: () => HTMLElement | null): ViewReply =>
+        viewFlow(request, {
+          scroller,
+          zoom: { now: zoom, min: MIN_ZOOM, max: MAX_ZOOM, step: ZOOM_STEP, set: setZoom },
+        })
+      if (view === 'source') {
+        return flow(() => document.querySelector<HTMLElement>('.source-editor .cm-scroller'))
+      }
+      if (!('step' in request)) return flow(() => null)
+      // the page is in a frame of another origin: it scrolls itself and says where it landed
+      return new Promise((resolve) => {
+        const timer = window.setTimeout(() => {
+          viewAtRef.current = null
+          resolve(viewError('unsupported', 'the page did not answer'))
+        }, 1000)
+        viewAtRef.current = (at) => {
+          window.clearTimeout(timer)
+          resolve(viewOk(at.moved, scrolledTo(at.top, at.range)))
+        }
+        previewRef.current?.post({
+          type: 'gx:scrollView',
+          step: request.step,
+          times: viewTimes(request.times),
+        })
+      })
+    }
+  })
+
   const flushPending = useCallback(() => {
     flushDraftsRef.current?.()
     flushStylesRef.current?.()
@@ -817,6 +885,10 @@ export default function App() {
           return
         case 'gx:scroll':
           frameScrollRef.current = msg.y
+          return
+        case 'gx:viewAt':
+          viewAtRef.current?.(msg)
+          viewAtRef.current = null
           return
         case 'gx:htmlEditCommit':
           runManual([{ op: 'set_inner_html', sid: msg.sid, html: msg.html }])
@@ -1681,7 +1753,20 @@ export default function App() {
         replaceAll: (html) => replaceAll(html, true),
       },
       getSnapshot: () => ({ text: textRef.current }),
-      restoreSnapshot: (snapshot) => replaceAll(snapshot.text, false),
+      restoreSnapshot: (snapshot) => {
+        // open panel drafts and live style edits are part of what is being replaced: land them
+        // first, so the copy handed back is the page as it stood on screen
+        flushPending()
+        const replaced = { text: textRef.current }
+        replaceAll(snapshot.text, false)
+        return replaced
+      },
+      onDocChange: (handler) => {
+        docListenersRef.current.add(handler)
+        return () => {
+          docListenersRef.current.delete(handler)
+        }
+      },
       onPrompt: (text) => {
         if (pathRef.current || provisionalNameRef.current) return
         const name = deriveNameFromPrompt(text)

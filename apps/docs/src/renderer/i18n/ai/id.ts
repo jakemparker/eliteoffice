@@ -73,7 +73,7 @@ export const id = {
   aiSwitchModelTitle: 'Ganti model AI',
   aiNewChatTitle: 'Obrolan baru',
   aiCollapseTitle: 'Ciutkan panel',
-  aiHistorySep: '—— Percakapan sebelumnya ——',
+  aiHistorySep: 'Percakapan sebelumnya',
   aiEmptyTitle: 'Biarkan AI membantu Anda menulis dan mengedit',
   aiEmptyBody1: 'Berikan instruksi atau langsung ajukan pertanyaan;',
   aiEmptyBody2: 'dengan teks terpilih, perintah penulisan ulang berlaku pada pilihan.',
@@ -90,6 +90,8 @@ export const id = {
   aiRegenerateTitle: 'Buat ulang',
   aiSnapshotsTitle: 'Snapshot versi',
   aiRollback: 'Kembalikan',
+  aiRolledBack: 'Perubahan dikembalikan',
+  aiRollbackUndo: 'Terapkan lagi',
   aiScopeSelected: '{count} paragraf dipilih',
   aiScopeEmptyDoc: 'Dokumen kosong',
   aiScopeCursor: 'Di posisi kursor',
@@ -106,12 +108,13 @@ export const id = {
   aiTrackOnTitle:
     'Lacak perubahan aktif: perubahan konten AI ditandai sebagai revisi (sisipan digarisbawahi, penghapusan dicoret); terima atau tolak di Tinjau',
   aiTrackOffTitle:
-    'Lacak perubahan nonaktif: perubahan AI langsung diterapkan (masih dapat dikembalikan melalui snapshot versi)',
+    'Lacak perubahan nonaktif: perubahan AI langsung diterapkan (masih dapat dikembalikan di bawah balasan)',
   aiRevisionBarTitle: 'Revisi',
   aiRevisionCount: '{count} perubahan tertunda',
+  aiRevisionKindReplace: 'Diganti',
+  aiRevisionKindInsert: 'Disisipkan',
   aiRevisionRejectAll: 'Tolak semua',
   aiRevisionAcceptAll: 'Terima semua',
-  aiRevisionPara: 'Paragraf {n}',
   aiTurnLimit:
     '(Batas putaran pemanggilan alat untuk permintaan ini tercapai; jawaban di atas berdasarkan langkah yang telah selesai dan mungkin tidak lengkap.)',
   aiStopped: '(Dihentikan)',

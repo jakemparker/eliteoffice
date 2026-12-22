@@ -1,9 +1,11 @@
 /* Shared chrome/AI-panel tokens come from @genoffice/ui/tokens.css (imported
  * before this file in main.tsx); only pdf-specific values live here. */
 :root {
-  --accent: #c43e1c;
-  --accent-dark: #a33517;
-  --accent-soft: #fbeae5;
+  /* the PDF app icon's red (shell tab / file-pdf badge), so the selected tab
+     and toggled controls wear the same red as the icon */
+  --accent: #ef4444;
+  --accent-dark: #cb3a3a;
+  --accent-soft: #fdecec;
 
   /* pdf-local chrome shades */
   --pdf-error: #c0392b;
@@ -89,7 +91,6 @@
   --pdf-shadow-page: 0 1px 4px rgb(0 0 0 / 18%);
   --pdf-shadow-pin: 0 1px 4px rgb(0 0 0 / 30%);
   --pdf-shadow-drop: 0 6px 20px rgb(0 0 0 / 14%), 0 1px 3px rgb(0 0 0 / 8%);
-  --pdf-shadow-composer: 0 6px 30px rgb(0 0 0 / 8%);
 }
 
 [data-theme='dark'] {
@@ -1194,11 +1195,22 @@ button {
   margin-bottom: 16px;
 }
 
-/* Night reading: invert only the page bitmap; overlays (markup/form/drawing) are separate in the DOM */
-.pdf-night .pdf-page-content canvas,
-.pdf-night .pdf-thumb-box > canvas,
+/* Night reading: invert the page bitmap while keeping embedded raster image overlays and DOM overlays in original colors */
+.pdf-night .pdf-page-content canvas:not(.pdf-night-images),
+.pdf-night .pdf-thumb-box > canvas:not(.pdf-night-images),
 .pdf-night .pdf-thumb-livepreview {
   filter: invert(1) hue-rotate(180deg);
+}
+
+.pdf-night-images {
+  pointer-events: none;
+}
+
+.pdf-thumb-box > canvas.pdf-night-images {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .pdf-scroll.pdf-night {
@@ -1647,19 +1659,38 @@ button {
 }
 
 /* Print dialog: a boxed top band, the options down the left and a preview of
- * the printed sheets on the right */
+ * the printed sheets on the right. Sized against the mask (the app's visible
+ * area), not 100vh, so it never runs past the bottom of the window; it scrolls
+ * inside while the title and footer stick to the edges. */
+.pdf-print-mask {
+  padding: 12px;
+  overflow: hidden;
+}
+
 .pdf-print-modal {
-  width: min(880px, calc(100vw - 32px));
-  max-height: calc(100vh - 72px);
-  margin-top: 36px;
+  width: min(880px, 100%);
+  max-height: 100%;
+  margin-top: 0;
+  padding: 12px;
+  gap: 8px;
   overflow-y: auto;
+}
+
+.pdf-print-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  cursor: move;
+  user-select: none;
+  touch-action: none;
 }
 
 .pdf-print-section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 6px;
+  padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface-subtle);
@@ -1667,7 +1698,7 @@ button {
 }
 
 .pdf-print-section-title {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text);
 }
@@ -1675,7 +1706,7 @@ button {
 .pdf-print-body {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr);
-  gap: 12px;
+  gap: 10px;
   align-items: start;
 }
 
@@ -1689,7 +1720,7 @@ button {
 .pdf-print-fieldset {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -1707,14 +1738,14 @@ button {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 14px;
+  gap: 6px 10px;
 }
 
 .pdf-print-field {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 13px;
+  gap: 8px;
+  font-size: 12px;
   color: var(--text);
 }
 
@@ -1822,8 +1853,8 @@ button {
 .pdf-print-inline {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: 5px;
+  font-size: 12px;
   color: var(--text);
 }
 
@@ -1839,23 +1870,23 @@ button {
 .pdf-print-options {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .pdf-print-checks {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: 6px 12px;
 }
 
 .pdf-print-number {
   flex: none;
-  width: 64px;
+  width: 60px;
 }
 
 .pdf-print-unit {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 11px;
 }
 
 /* Size / Poster / Multiple / Booklet: four equal buttons, the chosen one pressed */
@@ -1866,12 +1897,12 @@ button {
 }
 
 .pdf-print-mode {
-  height: 32px;
+  height: 28px;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
   background: var(--surface);
   color: var(--text);
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -1889,12 +1920,12 @@ button {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   padding: 0;
   border: none;
   background: none;
   color: var(--text);
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -1917,13 +1948,13 @@ button {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  min-height: 430px;
+  gap: 8px;
+  min-height: 360px;
 }
 
 .pdf-print-preview-size,
 .pdf-print-preview-count {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text);
 }
 
@@ -1933,7 +1964,7 @@ button {
   justify-content: center;
   width: 300px;
   max-width: 100%;
-  height: 320px;
+  height: 280px;
 }
 
 .pdf-print-preview-sheet {
@@ -1959,8 +1990,41 @@ button {
 }
 
 .pdf-print-preview-none {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-secondary);
+}
+
+/* Print dialog reuses the shared modal chrome one step smaller */
+.pdf-print-modal .pdf-modal-title {
+  font-size: 12px;
+}
+
+.pdf-print-modal .pdf-modal-hint {
+  font-size: 11px;
+}
+
+.pdf-print-modal .pdf-modal-check {
+  gap: 5px;
+  font-size: 12px;
+}
+
+.pdf-print-modal .pdf-modal-input {
+  height: 26px;
+  font-size: 12px;
+}
+
+.pdf-print-modal .pdf-modal-btn {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.pdf-print-modal .pdf-modal-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  gap: 6px;
+  background: var(--surface);
 }
 
 /* N-up option buttons fill the row instead of hugging the right edge */
@@ -3346,6 +3410,11 @@ button {
   filter: invert(1) hue-rotate(180deg);
 }
 
+/* The pictures of a patch, laid over it uninverted like the page's own pictures */
+.pdf-night .pdf-livepreview-pictures {
+  filter: none;
+}
+
 /* Pending text edits are page content drawn in DOM, so they invert with the page */
 .pdf-night .pdf-textedit-cover,
 .pdf-night .pdf-textedit-preview,
@@ -3983,284 +4052,6 @@ button {
 
 /* ── AI tool rows (unified with docs/slides/sheets) ── */
 
-/* Collapsible tool-activity group.
-   Unlike docs/slides, this app renders the group BEFORE the reply text, so the
-   gap to the surrounding content comes from margin-bottom, not margin-top. */
-.ai-work-group {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  margin-bottom: 12px;
-}
-
-.ai-msg-assistant .ai-work-group:last-child,
-.ai-work-group:only-child {
-  margin-bottom: 0;
-}
-
-.ai-work-group-summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 0;
-  margin: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-  user-select: none;
-  font-family: inherit;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--color-text-tertiary);
-  transition: color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ai-work-group-summary:hover {
-  color: var(--color-text-secondary);
-}
-
-.ai-work-group-summary:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pdf-focus-ring);
-  border-radius: 4px;
-}
-
-.ai-work-group-summary.running {
-  color: var(--color-text-secondary);
-}
-
-.ai-work-group-summary.running .ai-work-group-label {
-  animation: ai-summary-pulse 1500ms linear infinite;
-}
-
-@keyframes ai-summary-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
-
-.ai-work-group-body {
-  align-self: stretch;
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ai-work-group-body.open {
-  grid-template-rows: 1fr;
-}
-
-.ai-work-group-body-inner {
-  overflow: hidden;
-  min-height: 0;
-  padding: 0 0 0 8px;
-  transition: padding 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ai-work-group-body.open .ai-work-group-body-inner {
-  padding: 4px 0 8px 8px;
-}
-
-/* Step rows inside the group: 20px icon slot + 1px connector */
-.ai-step-row {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 8px 0;
-  color: var(--color-text-tertiary);
-  animation: ai-row-ease-in 320ms ease-out;
-}
-
-.ai-step-row:not(:last-child) {
-  padding-bottom: 16px;
-}
-
-.ai-step-row:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  left: 9.5px;
-  top: 32px;
-  bottom: -4px;
-  width: 1px;
-  background: var(--color-border-default);
-}
-
-.ai-step-icon {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text-tertiary);
-}
-
-.ai-step-icon.done {
-  color: var(--color-text-secondary);
-}
-
-.ai-step-icon.error {
-  color: var(--pdf-error);
-}
-
-.ai-step-icon.running svg {
-  animation: ai-hourglass-flip 1.8s ease-in-out infinite;
-}
-
-@keyframes ai-hourglass-flip {
-  0%,
-  12% {
-    transform: rotate(0);
-  }
-  44%,
-  56% {
-    transform: rotate(180deg);
-  }
-  88%,
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-.ai-step-content {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 1px;
-}
-
-.ai-step-title {
-  font-size: 14px;
-  line-height: 1.3;
-  color: var(--color-text-secondary);
-  text-align: left;
-  background: none;
-  border: none;
-  padding: 0;
-  margin: 0;
-  font-family: inherit;
-}
-
-.ai-step-title.clickable {
-  cursor: pointer;
-  transition: color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ai-step-title.clickable:hover {
-  color: var(--color-text-primary);
-}
-
-.ai-step-title.clickable:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pdf-focus-ring);
-  border-radius: 4px;
-}
-
-/* Step detail opens instantly, no animation */
-.ai-step-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ai-step-row,
-  .ai-step-icon.running svg,
-  .ai-work-group-summary.running .ai-work-group-label {
-    animation: none;
-  }
-}
-
-/* Running tool row: two grow/shrink brand dots */
-.ai-tool-chip-spinner {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 12px;
-}
-
-.ai-tool-chip-spinner::before,
-.ai-tool-chip-spinner::after {
-  content: '';
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--color-brand-secondary);
-}
-
-.ai-tool-chip-spinner::before {
-  animation: ai-tool-dot-grow 2s infinite;
-}
-
-.ai-tool-chip-spinner::after {
-  animation: ai-tool-dot-shrink 2s infinite;
-}
-
-@keyframes ai-tool-dot-grow {
-  0%,
-  100% {
-    transform: scale(0.333);
-    opacity: 0.45;
-  }
-  50% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-@keyframes ai-tool-dot-shrink {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(0.333);
-    opacity: 0.45;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ai-tool-chip-spinner::before,
-  .ai-tool-chip-spinner::after {
-    animation: none;
-    opacity: 0.65;
-  }
-}
-
-/* caret: text glyph right after the label, always visible, rotates open */
-.ai-tool-chip-caret {
-  margin-left: 4px;
-  opacity: 0.7;
-  display: inline-block;
-  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ai-tool-chip-caret.open {
-  transform: rotate(90deg);
-}
-
-/* stream rows ease in */
-@keyframes ai-row-ease-in {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 /* expanded step detail: subtle gray card, no border */
 .ai-tool-output {
   background: var(--color-bg-subtle);
@@ -4466,15 +4257,16 @@ button {
   height: 26px;
   border: none;
   background: none;
-  border-radius: 6px;
-  color: var(--text-dim);
+  border-radius: var(--radius-8);
+  color: var(--color-text-secondary);
   padding: 0;
   cursor: pointer;
+  transition: all var(--transition-fast);
 }
 
 .ai-header-btn:hover {
-  background: var(--hover);
-  color: var(--text);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-primary);
 }
 
 .ai-chat {
@@ -4495,16 +4287,6 @@ button {
     Roboto,
     'Helvetica Neue',
     sans-serif;
-}
-
-/* Boundary between the restored transcript and the live turn */
-.ai-history-sep {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 30px;
-  font-size: 14px;
-  color: var(--color-text-tertiary);
 }
 
 .ai-chat-empty {
@@ -4539,7 +4321,7 @@ button {
 
 .ai-quick-btn {
   padding: 8px 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-30);
   border: 1px solid var(--color-border-default);
   background: var(--color-bg-page);
   font-size: 13px;
@@ -4590,9 +4372,11 @@ button {
   white-space: normal;
 }
 
+/* an error reply: the shared AI error red at the 13px the other editors use */
 .ai-msg-error {
   border-color: var(--pdf-error-border);
-  color: var(--pdf-error);
+  color: var(--ai-error);
+  font-size: 13px;
 }
 
 .ai-md p,
@@ -4841,23 +4625,6 @@ button {
   color: var(--color-text-primary);
 }
 
-.ai-scope-only-btn .ai-scope-only-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-border-strong);
-}
-
-.ai-scope-only-btn.on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-dark);
-}
-
-.ai-scope-only-btn.on .ai-scope-only-dot {
-  background: currentColor;
-}
-
 .ai-scope-hint {
   display: inline-flex;
   align-items: center;
@@ -4868,14 +4635,6 @@ button {
   font-size: 11.5px;
   color: var(--accent-dark);
   font-weight: 500;
-}
-
-.ai-scope-hint::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
 }
 
 .ai-scope-hint .ai-scope-label,
@@ -5041,114 +4800,6 @@ button {
   .ai-msg-streaming .ai-md > :last-child::after {
     animation: none;
   }
-}
-
-/* Composer floats over the chat scroll area — no top border (agent-shell §4.6) */
-.ai-composer {
-  border-top: none;
-  padding: 8px 12px 12px;
-  background: var(--color-bg-page);
-  font-family: var(--gs-font-sans);
-}
-
-/* composer card — 16px radius, default border, production float shadow */
-.ai-input-box {
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-16);
-  background: var(--color-bg-page);
-  box-shadow: var(--pdf-shadow-composer);
-  transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-/* textarea: 16px / 24px fixed line-height (chat body size), auto-grow band
- * (resting height matches the other AI panels, 25% taller than default) */
-.ai-input-box textarea {
-  display: block;
-  width: 100%;
-  resize: none;
-  border: none;
-  background: none;
-  border-radius: var(--radius-16) var(--radius-16) 0 0;
-  /* vertical gaps live on margin, not padding: textarea padding scrolls away
-   * with the content, so clipped lines would sit flush against chips/footer */
-  padding: 0 14px;
-  margin: 12px 0 4px;
-  font-size: 14px;
-  font-family: inherit;
-  line-height: 24px;
-  outline: none;
-  color: var(--color-text-primary);
-  min-height: 48px;
-  max-height: 168px;
-  overflow-y: auto;
-}
-
-.ai-input-box textarea::placeholder {
-  color: var(--color-text-tertiary);
-}
-
-.ai-input-footer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px 8px 10px;
-}
-
-.ai-input-hint {
-  font-size: var(--text-caption);
-  color: var(--color-text-tertiary);
-  user-select: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* icon-only enter key: transparent button chrome, visuals come from brand-supplied PNGs
- * (gray arrow = disabled, black arrow = enabled), 36×36, same as the other AI panels */
-.ai-send-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  margin-left: auto;
-  flex-shrink: 0;
-  border: none;
-  border-radius: 35%;
-  background: transparent;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.ai-send-btn img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.ai-send-btn:hover:not(:disabled) {
-  filter: brightness(0.92);
-}
-
-.ai-send-btn:active:not(:disabled) {
-  filter: brightness(0.88);
-  transform: scale(0.98);
-}
-
-.ai-send-btn:disabled {
-  cursor: default;
-}
-
-/* Stop button while generating: brand-supplied art (white square on black), transparent button chrome */
-.ai-send-btn.ai-stop-btn {
-  background: transparent;
-}
-
-.ai-send-btn.ai-stop-btn:hover {
-  filter: brightness(0.92);
 }
 
 /* ── pdfjs text layer (select/copy); structure requirements per pdfjs TextLayer ── */
@@ -5615,4 +5266,542 @@ button {
   background: var(--surface);
   color: var(--danger);
   font-size: 12px;
+}
+
+/* ================= Pages-flavoured chrome =================
+ * The same pass the Docs and Sheets ribbons got: a flat band instead of the
+ * raised card, grey glyphs with small grey captions, one 1.15px line on every
+ * glyph, plates with 5px corners and quiet rules. Colours come from the shared
+ * --toolbar-* tokens. stroke-width is in viewBox units: 1.15px x 24 / size. */
+
+.ribbon {
+  border-bottom-color: var(--toolbar-hairline);
+  /* Toolbar text keeps macOS' native smoothing, like the Docs and Sheets
+     ribbons: the app-wide grayscale `antialiased` drew tab and button captions
+     visibly thinner at the same font, size and weight. */
+  -webkit-font-smoothing: auto;
+}
+
+.ribbon-body {
+  margin: 0 8px 2px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* ---- tab row ---- */
+.ribbon-tab {
+  font-weight: 500;
+  color: var(--toolbar-label);
+  white-space: nowrap;
+}
+
+.ribbon-tab:hover {
+  color: var(--text-primary);
+}
+
+.ribbon-tab.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* The quick-access glyphs (save, undo, redo) drew a 1px line in full text ink
+   beside the band's 1.15px grey glyphs: 16px on a 24 grid, 1.15 x 24 / 16. */
+.ribbon-tabs .qa-btn {
+  border-radius: 5px;
+}
+
+.ribbon-tabs .qa-btn svg {
+  stroke-width: 1.725;
+}
+
+.ribbon-tabs .qa-btn:not(:disabled) {
+  color: var(--toolbar-ink);
+}
+
+/* ---- ink ---- */
+.ribbon-body .rb-big,
+.ribbon-body .tb-page-total,
+.ribbon-body .tb-zoom,
+.ribbon-body .form-ribbon-progress {
+  color: var(--toolbar-label);
+}
+
+.ribbon-body .rb-big-icon,
+.ribbon-body .rb-row > .rb-icon {
+  color: var(--toolbar-ink);
+}
+
+.ribbon-body .rb-big-icon .rb-caret,
+.ribbon-body .rb-highlight-caret {
+  color: var(--toolbar-label);
+}
+
+/* The Genspark mark is a solid brand badge, not a line glyph: in the grey
+   glyph ink it read as a disabled control. It keeps full-strength text ink. */
+.ribbon-body .rb-big-icon svg[viewBox='0 0 130 130.025'] {
+  color: var(--text);
+}
+
+/* ---- plates: 5px corners, the band's translucent tints ---- */
+.ribbon-body .rb-big,
+.ribbon-body .rb-big-icon,
+.ribbon-body .rb-row > .rb-icon {
+  border-radius: 5px;
+}
+
+.ribbon-body .rb-big:hover:not(:disabled) .rb-big-icon,
+.ribbon-body .rb-row > .rb-icon:hover:not(:disabled) {
+  background: var(--toolbar-hover);
+}
+
+/* a toggled-on button under the pointer takes the hover tint (the rule above
+   outranks this one), as on the Docs ribbon: it still answers the pointer */
+.ribbon-body .rb-big.active .rb-big-icon {
+  background: var(--toolbar-pressed);
+}
+
+/* An armed tool (one that stays on and decides what the next click or drag on
+   the page does: highlight, redact, edit text, hand…) wears the app accent on
+   its plate. The grey pressed plate is left to open menus and view toggles,
+   so a tool that is still on cannot be mistaken for either. The plate is the
+   whole signal: glyph and caption keep the toolbar ink, as on every other
+   button. */
+.ribbon-body .rb-big.armed .rb-big-icon {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+
+.ribbon-body .rb-big.armed:hover:not(:disabled) .rb-big-icon {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+/* The AI entries hover like every other big button: the plate sits on the
+   glyph row only, never on the whole button (glyph + caption). */
+.ribbon-body .rb-big.ai-entry:hover:not(:disabled),
+.ribbon-body .rb-big.ai-entry.active {
+  background: transparent;
+  color: var(--toolbar-label);
+}
+
+.ribbon-body .rb-big.ai-entry:hover:not(:disabled) .rb-big-icon {
+  background: var(--toolbar-hover);
+}
+
+.ribbon-body .rb-big.ai-entry.active:not(:hover) .rb-big-icon {
+  background: var(--toolbar-pressed);
+}
+
+/* A big button without a glyph row (Clear / Apply redactions) had no plate to
+   tint, so it gave no hover feedback at all: it is a one-line text button on
+   the band's middle row line, with the same plate as every other control. */
+.ribbon-body .rb-big:not(:has(> .rb-big-icon)) {
+  flex-direction: row;
+  align-items: center;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+.ribbon-body .rb-big:not(:has(> .rb-big-icon)):hover:not(:disabled) {
+  background: var(--toolbar-hover);
+}
+
+/* ---- big buttons: the Docs two lines ----
+ * 3px pad + 28px glyph plate + 5px + a two-line 11px caption box: the glyph
+ * row centres on one line and the caption's first line on another, the same
+ * two lines on every tab (and the same ones as Docs and Sheets). The plate is
+ * a fixed 28px, so a smaller glyph never lifts its caption. Compact density
+ * keeps its own geometry.
+ *
+ * A caption here is always one line, so centred on the band the glyph and its
+ * caption stood 6.5px above the band's middle, and above the rules between
+ * groups. The button stands 3px lower (glyph line 66.5, caption line 92), and
+ * the two-row stack beside it keeps to those two lines. */
+.ribbon:not(.ribbon-compact) .ribbon-body .rb-big:has(> .rb-big-icon) {
+  position: relative;
+  top: 3px;
+  gap: 5px;
+  padding: 3px 7px;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .rb-big > .rb-big-icon {
+  flex: none;
+  height: 28px;
+  min-height: 28px;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .rb-big > span:not(.rb-big-icon) {
+  min-height: 26px;
+  font-size: 11px;
+  line-height: 13px;
+  text-align: center;
+}
+
+/* ---- glyph sizes and the one 1.15px line ---- */
+
+/* big buttons: 22px, inside the old 28px-wide glyph row */
+.ribbon-body .rb-big-icon svg:not(.rb-caret) {
+  width: 22px;
+  height: 22px;
+  margin: 0 3px;
+  stroke-width: 1.255;
+}
+
+/* Glyphs drawn edge to edge on the 24 grid (comments, link, recognise text:
+   they are the 16px side-panel glyphs) read a size up at 22px; 18px sits level
+   with the padded glyphs beside them. 1.15 x 24 / 18. */
+.ribbon-body .rb-big-icon svg[width='16']:not(.rb-caret) {
+  width: 18px;
+  height: 18px;
+  margin: 0 5px;
+  stroke-width: 1.533;
+}
+
+/* the AI feature glyphs fill their grid too: 19px, 1.15 x 24 / 19; their
+   wrapper keeps its 28px width and lets the height follow the glyph */
+.ribbon-body .rb-big-icon > .ai-feature-icon {
+  height: auto;
+}
+
+.ribbon-body .rb-big-icon > .ai-feature-icon > svg {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  stroke-width: 1.45;
+}
+
+/* Genspark's mark is a solid square: at 22px it outweighs the line glyphs
+   around it. 18px reads at the same weight (row width unchanged). */
+.ribbon-body .rb-big-icon svg[viewBox='0 0 130 130.025'] {
+  width: 18px;
+  height: 18px;
+  margin: 0 5px;
+}
+
+/* a child that pins its own stroke (the underline / strike-through / highlight
+   bars were drawn a step heavier) escapes the size-based weight above. The
+   line-width glyph keeps its three graded strokes: they are what it shows. */
+.ribbon-body
+  .rb-big-icon
+  svg
+  :is([stroke-width='1.65'], [stroke-width='1.85'], [stroke-width='2.2']) {
+  stroke-width: inherit;
+}
+
+/* dropdown chevrons: 8px on a 1px line, 4px after the glyph */
+.ribbon-body .rb-caret {
+  width: 8px;
+  height: 8px;
+}
+
+.ribbon-body .rb-caret path {
+  stroke-width: 3;
+}
+
+.ribbon-body .rb-big-icon .rb-caret {
+  margin-right: 1px;
+  margin-left: 4px;
+}
+
+/* ---- colour bars: inside the plate ----
+ * The bar hung 3px under a 28px glyph, on the plate's bottom edge. It is the
+ * 16 x 4 bar of the Docs colour buttons, 2px clear of the plate's edge; under
+ * the highlighter it stands in for the glyph's own grey baseline. */
+.ribbon-body .rb-big-icon-colored .rb-color-bar {
+  right: 6px;
+  bottom: -1px;
+  left: 6px;
+}
+
+.ribbon-body .rb-big-icon-colored svg [stroke-width='2.2'] {
+  display: none;
+}
+
+/* ---- the highlight split: one pill, as on the Docs ribbon ----
+ * Glyph + caption run the command, the ⌄ is its own 14px target on its own
+ * plate, level with the glyph's plate and flush against it. Only the outer
+ * corners round; hovering either half washes both with the hover tint, and
+ * the half under the pointer (or whose palette is open) takes the pressed
+ * tint. The glyph plate overhangs the button's content box by 4px, so 18px of
+ * right padding ends it exactly where the ⌄ plate starts. */
+.ribbon:not(.ribbon-compact) .ribbon-body .rb-big.rb-highlight-main:has(> .rb-big-icon) {
+  padding-right: 18px;
+}
+
+.ribbon-body .rb-highlight-caret {
+  top: 3px;
+  right: 0;
+  width: 14px;
+  height: 28px;
+  border-radius: 0 5px 5px 0;
+}
+
+/* level with the glyph plate, which stands 3px lower with its button */
+.ribbon:not(.ribbon-compact) .ribbon-body:not(.ribbon-captionless) .rb-highlight-caret {
+  top: 6px;
+}
+
+.ribbon-body .rb-highlight-split > .rb-highlight-main > .rb-big-icon {
+  border-radius: 5px 0 0 5px;
+}
+
+.ribbon-body
+  .rb-highlight-split:has(> button:hover)
+  > .rb-highlight-main:not(:disabled)
+  > .rb-big-icon,
+.ribbon-body .rb-highlight-split:has(> button:hover) > .rb-highlight-caret:not(:disabled) {
+  background: var(--toolbar-hover);
+}
+
+/* `button.` lifts these over the wash above, which a :has() argument outranks */
+.ribbon-body .rb-highlight-split > button.rb-highlight-main:hover:not(:disabled) > .rb-big-icon,
+.ribbon-body .rb-highlight-split > button.rb-highlight-caret:hover:not(:disabled),
+.ribbon-body .rb-highlight-split > button.rb-highlight-caret.active:not(:disabled) {
+  background: var(--toolbar-pressed);
+}
+
+/* compact density: every plate is 24px tall (the 22px glyph plus its 1px
+   padding), whatever the glyph inside, and overhangs 2px a side */
+.ribbon-compact .ribbon-body .rb-big-icon {
+  min-height: 24px;
+}
+
+.ribbon-compact .ribbon-body .rb-big-icon-colored .rb-color-bar {
+  bottom: 0;
+}
+
+.ribbon-compact .ribbon-body .rb-highlight-main {
+  padding-right: 16px;
+}
+
+.ribbon-compact .ribbon-body .rb-highlight-caret {
+  top: 2px;
+  height: 24px;
+}
+
+/* ---- the page / zoom block ----
+ * A page field followed by the page count, over a zoom stepper (minus, value,
+ * plus): the two pieces every PDF viewer's toolbar has, stacked beside the big
+ * buttons. These are the metrics of the one-line compact density, 26px
+ * controls on the band's middle line; the full band's two rows follow. */
+.ribbon-body .rb-col > .rb-row {
+  height: 26px;
+}
+
+.ribbon-body .rb-row > .rb-icon {
+  min-width: 28px;
+  height: 26px;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.ribbon-body .rb-row > .tb-page-input {
+  flex: 1 1 40px;
+  height: 26px;
+  border-color: var(--toolbar-field-border);
+  border-radius: 5px;
+}
+
+.ribbon-body .rb-row > .tb-page-input:focus {
+  border-color: var(--accent);
+}
+
+.ribbon-body .rb-row > .tb-page-total {
+  margin-right: 0;
+}
+
+.ribbon-body .rb-row > .tb-zoom {
+  flex: 1 1 42px;
+}
+
+/* The full band: two 22px rows on the big buttons' glyph line and caption
+ * line (66.5 and 92: the 47.5px stack centred on the band, half a pixel over
+ * it for whole device pixels), ending on the caption row's bottom like every
+ * neighbour (the 26px
+ * rows, 30px apart, are the pitch of a tab of icon rows: beside big buttons
+ * the second row hung 5px under the caption line). With the captions gone the
+ * big buttons are centred on the band, and so is the stack.
+ *
+ * Every width is fixed, so nothing moves as the numbers change: the stepper is
+ * two square plates around a value wide enough for four digits, and the page
+ * count is a caption. Only the page field gives: it takes what its row has
+ * left, so both rows end on one edge without a gap being stretched (a count of
+ * four digits makes its row the wider one, by a few px). */
+.ribbon:not(.ribbon-compact) .ribbon-body .rb-col {
+  gap: 3.5px;
+  /* 4px of air before the big buttons: the stepper's last glyph now shares a
+     line with their captions and must not read as part of one */
+  margin-right: 4px;
+  margin-top: 0.5px;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body.ribbon-captionless .rb-col {
+  gap: 4px;
+  margin-top: 0;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .rb-col > .rb-row {
+  gap: 0;
+  height: 22px;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .rb-row > .rb-icon {
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .rb-row > .tb-zoom {
+  flex: none;
+  width: 40px;
+  min-width: 0;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .rb-row > .tb-page-input {
+  flex: 1 1 32px;
+  width: 32px;
+  min-width: 32px;
+  height: 22px;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body .rb-row > .tb-page-total {
+  margin-left: 6px;
+  font-size: 11px;
+}
+
+/* the page field took the browser's Arial instead of the interface font
+   (only this field: a palette opened from the band keeps its own inputs) */
+.ribbon-body .tb-page-input {
+  font-family: inherit;
+}
+
+/* A group whose edge is a field (no 28px glyph button with its own air) sat
+   8px closer to the rule than its neighbour did, so it gets that 8px back. */
+.ribbon:not(.ribbon-compact) .ribbon-group:has(> .ribbon-group-items > .rb-col:first-child) {
+  padding-left: 12px;
+}
+
+/* status text on the band (form progress) is a caption */
+.ribbon-body .form-ribbon-progress {
+  font-size: 11px;
+}
+
+/* ---- groups stand apart by space ----
+ * A darker rule would add one more line to the band, so the cell around the
+ * rule grows instead: up to 16px where the band has room (24px ink to ink
+ * with the groups' 4px padding). It is the one thing on the row that may
+ * shrink, and it gives the room back (down to 8px, 16px ink to ink) before
+ * the band overflows. The rule stays in the middle of the cell and is as tall
+ * as the two icon rows. Compact density keeps its own height. */
+.ribbon-body > .ribbon-sep {
+  flex: 0 1 16px;
+  width: auto;
+  min-width: 8px;
+  margin-right: 0;
+  margin-left: 0;
+  background: linear-gradient(var(--toolbar-divider), var(--toolbar-divider)) center / 1px 100%
+    no-repeat;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body > .ribbon-sep {
+  margin-top: 6px;
+  margin-bottom: 6px;
+}
+
+/* ---- no scrollbar under the band ----
+ * An overflowing band is reached through the edge arrows
+ * (@genoffice/ui ribbon-edge-scroll), the trackpad or the wheel. The 5px lane
+ * the scrollbar kept reserved goes back into the bottom padding, so the
+ * content box, and with it every row line, stays where it was. */
+.ribbon-body::-webkit-scrollbar {
+  display: none;
+}
+
+.ribbon-body,
+.ribbon-compact .ribbon-body {
+  padding-bottom: 6px;
+}
+
+/* ---- a band short of room (ribbon-fit.ts) ----
+ * The ladder of the Docs and Sheets ribbons, one class on the band per step,
+ * each set only while the band would otherwise scroll: spacing gives first,
+ * then the big captions, and only then the band scrolls under its edge
+ * arrows. Only horizontal values change, so the band keeps its height and
+ * every row line stays where it is. Compact density is its own captionless
+ * band on its own metrics: ribbon-fit takes no step there, and none of these
+ * rules reach it. */
+
+/* step 1, tight: the band's inset and the big buttons' side padding (the
+   glyph plate keeps its width; the highlight button keeps the room of its ⌄).
+   The page / zoom block is at its fixed widths already and has none to give. */
+.ribbon:not(.ribbon-compact) .ribbon-body.ribbon-tight {
+  padding-right: 6px;
+  padding-left: 6px;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body.ribbon-tight .rb-big:has(> .rb-big-icon) {
+  padding-right: 5px;
+  padding-left: 5px;
+}
+
+.ribbon:not(.ribbon-compact)
+  .ribbon-body.ribbon-tight
+  .rb-big.rb-highlight-main:has(> .rb-big-icon) {
+  padding-right: 18px;
+}
+
+/* step 2, snug: the cells between groups squeeze to 10px ink to ink, the last
+   room spacing can give before a caption goes. (Before the captionless rules:
+   same weight, they win.) */
+.ribbon:not(.ribbon-compact) .ribbon-body.ribbon-snug > .ribbon-sep {
+  min-width: 2px;
+}
+
+/* step 3, captionless: every big button stands as its glyph plate alone. The
+   button is centred on the band, so the plate is, and with it everything that
+   lives on the plate: the ⌄ of a drop-down, a colour bar, the highlight
+   button's own ⌄ plate, the accent of an armed tool. The caption stays in the
+   DOM and the accessibility tree. A button that is only its caption (Clear /
+   Apply redactions) has no span to hide and reads as before; the page / zoom
+   rows and the status text are not captions and stay. */
+.ribbon:not(.ribbon-compact) .ribbon-body.ribbon-captionless .rb-big {
+  position: relative;
+  top: 0;
+}
+
+.ribbon:not(.ribbon-compact) .ribbon-body.ribbon-captionless .rb-big > span:not(.rb-big-icon) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Bare plates stand closer together: the room the captions freed no longer
+   flows into the cells between groups. The cell is the rule alone, drawn half
+   a pixel into each neighbour: 8px ink to ink with the groups' own padding.
+   What room is left stays at the end of the band. */
+.ribbon:not(.ribbon-compact) .ribbon-body.ribbon-captionless > .ribbon-sep {
+  flex: 0 0 1px;
+  min-width: 1px;
+  margin-right: -0.5px;
+  margin-left: -0.5px;
+}
+
+/* ---- AI pane edges, as on the Docs and Sheets chrome ----
+ * The pane is a white reading surface; its outer edge and the rule under
+ * its header are the chrome's hairline. */
+.copilot {
+  border-left-color: var(--toolbar-hairline);
+  border-right-color: var(--toolbar-hairline);
+}
+
+.copilot .ai-panel-header {
+  border-bottom-color: var(--toolbar-hairline);
 }

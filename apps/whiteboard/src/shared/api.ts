@@ -22,6 +22,8 @@ export interface Snapshot {
   theme: Theme
   aiModelSettings?: boolean
   insertTargets?: boolean
+  // the assistant can have a picture generated
+  aiPictures?: boolean
   // objects copied on some board are waiting to be pasted
   copied?: boolean
 }
@@ -45,6 +47,8 @@ export interface WhiteboardApi {
   // `only` keeps the drawing to those objects
   exportVisio(only?: string[]): Promise<Uint8Array<ArrayBuffer>>
   insertPicture(target: InsertTarget, dataUrl: string, width: number, height: number): Promise<void>
+  // an image generated from a description, as the `src` of a board picture
+  generatePicture(prompt: string, aspect?: string): Promise<{ dataUrl?: string; error?: string }>
   // a PNG onto the system clipboard
   copyPicture(dataUrl: string, width: number, height: number): Promise<void>
   // in the system's browser or mail program; only an address an object on the board carries
@@ -54,6 +58,10 @@ export interface WhiteboardApi {
   copiedObjects(): Promise<CopiedObjects | undefined>
   onCopied(listener: () => void): () => void
   onSaved(listener: (revision: number) => void): () => void
+  // the board's file, each time it gets one or another: after a save, and when it is renamed
+  onPath(listener: (path: string) => void): () => void
+  // a press on the shell's tab strip, which this page never sees: open menus close on it
+  onChromePressed(handler: () => void): () => void
   onSaveRequested(listener: (asCopy: boolean) => void): () => void
   // operations from outside the editor (an MCP client); the answer goes back with the request id
   onApplyOps(listener: (request: ExternalOpsRequest) => void): () => void
@@ -71,11 +79,14 @@ export const WHITEBOARD_CHANNELS = {
   exportVisio: 'whiteboard:export-visio',
   insertPicture: 'whiteboard:insert-picture',
   copyPicture: 'whiteboard:copy-picture',
+  generatePicture: 'whiteboard:generate-picture',
   openLink: 'whiteboard:open-link',
   copyObjects: 'whiteboard:copy-objects',
   copiedObjects: 'whiteboard:copied-objects',
   copied: 'whiteboard:copied',
   saved: 'whiteboard:saved',
+  path: 'whiteboard:path',
+  chromePressed: 'app:chrome-pressed',
   requestSave: 'whiteboard:request-save',
   applyOps: 'whiteboard:apply-ops',
   opsApplied: 'whiteboard:ops-applied',

@@ -21,6 +21,8 @@ export default defineConfig({
       '@genoffice/electron-utils/headless-export': local(
         '../../packages/electron-utils/src/headless-export.ts',
       ),
+      // EliteOffice: imported by default-save-dir
+      '@genoffice/electron-utils/brand': local('../../packages/electron-utils/src/brand.ts'),
       '@genoffice/electron-utils/atomic-write': local(
         '../../packages/electron-utils/src/atomic-write.ts',
       ),
@@ -57,6 +59,7 @@ export default defineConfig({
       '@genoffice/ai-provider': local('../../packages/ai-provider/src/index.ts'),
       '@genoffice/i18n': local('../../packages/i18n/src/index.ts'),
       '@genoffice/ui/measurement': local('../../packages/ui/src/measurement.ts'),
+      '@genoffice/ui/view-control': local('../../packages/ui/src/view-control.ts'),
       '@genoffice/ui': local('../../packages/ui/src/index.ts'),
     },
   },

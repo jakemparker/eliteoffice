@@ -212,20 +212,11 @@ const openTab = (page: Page, name: string): Promise<void> =>
     .filter({ hasText: new RegExp(`^${name}$`) })
     .click({ timeout: 15_000 })
 
-/** closes the panel of a folded ribbon group, which would lie over the slide */
-async function closeFoldedPanel(page: Page, group: string): Promise<void> {
-  const panel = page.locator('.ribbon-body .rb-collapse-panel')
-  if (await panel.isVisible())
-    await page.locator(`.ribbon-body [data-rbgroup="${group}"] button.rb-big`).first().click()
-  await expect(panel).toHaveCount(0)
-}
-
-/** a ribbon control that a narrow window may have folded into its group's one button */
-async function ribbonControl(page: Page, group: string, label: RegExp) {
+/** a ribbon control, scrolled to where a narrow window has the band scroll sideways */
+async function ribbonControl(page: Page, label: RegExp) {
   const control = page.locator('.ribbon-body button').filter({ hasText: label }).first()
-  const folded = page.locator(`.ribbon-body [data-rbgroup="${group}"] button.rb-big`).first()
-  await expect(control.or(folded).first()).toBeVisible({ timeout: 15_000 })
-  if (!(await control.isVisible())) await folded.click({ timeout: 15_000 })
+  await control.scrollIntoViewIfNeeded({ timeout: 15_000 })
+  await expect(control).toBeVisible()
   return control
 }
 
@@ -262,7 +253,10 @@ test('Paste Special pastes a copied object as an object or as a picture, and tex
     await expect.poll(clipboardNow, { timeout: 15_000 }).toMatchObject({ image: true })
 
     expect(await clickMenu(app, 'Edit', 'Paste Special…')).toBe('clicked')
-    await expect(pasteFormats(page)).toHaveText(['GenOffice Slides Object', 'Picture (PNG)'])
+    await expect(pasteFormats(page)).toHaveText([
+      /^(Gen|Elite)Office Slides Object$/,
+      'Picture (PNG)',
+    ])
     await page.screenshot({ path: 'e2e/artifacts/screenshots/slides-paste-special.png' })
     await pasteFormats(page).filter({ hasText: 'Picture (PNG)' }).click()
     await page.locator('.modal-actions button.primary').click()
@@ -280,7 +274,10 @@ test('Paste Special pastes a copied object as an object or as a picture, and tex
     await expect(editor).toBeFocused()
     // objects are still what the clipboard holds: they land on the slide, the typed text is kept
     expect(await clickMenu(app, 'Edit', 'Paste Special…')).toBe('clicked')
-    await expect(pasteFormats(page)).toHaveText(['GenOffice Slides Object', 'Picture (PNG)'])
+    await expect(pasteFormats(page)).toHaveText([
+      /^(Gen|Elite)Office Slides Object$/,
+      'Picture (PNG)',
+    ])
     await pressEnterInList(page)
     await expect
       .poll(() => nodeTypes(page))
@@ -310,7 +307,7 @@ test("the Animation Painter gives one object's animations to the next object cli
   try {
     await selectObject(app, page, 0)
     await openTab(page, 'Animations')
-    const painter = () => ribbonControl(page, 'animAdvanced', /^Animation Painter$/)
+    const painter = () => ribbonControl(page, /^Animation Painter$/)
     await expect(await painter()).toBeDisabled()
     await pickEntrance(page, 'Fade')
     await expect.poll(() => animations(page)).toEqual(['Left box:fade'])
@@ -321,7 +318,6 @@ test("the Animation Painter gives one object's animations to the next object cli
     await expect(await painter()).toBeEnabled()
     await (await painter()).click()
     await expect(await painter()).toHaveClass(/active/)
-    await closeFoldedPanel(page, 'animAdvanced')
     // a click the canvas was not ready for leaves the painter on: try again, a click with it off only selects
     await expect(async () => {
       await clickObject(page, 1)

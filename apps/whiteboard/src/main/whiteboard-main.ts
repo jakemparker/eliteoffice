@@ -37,9 +37,11 @@ import {
   type Shape,
 } from '../shared/board'
 import { externalOpsResult, type ExternalOpsResult } from '../shared/external-ops'
+import { PICTURE_ASPECTS } from '../shared/picture'
 import { MAX_VISIO_BYTES, VISIO_RE, type VisioNote } from '../shared/visio'
 import { parseBoardPicture, type BoardPicture } from './board-picture'
 import { boardToVisio } from './board-to-visio'
+import { generatedPictureDataUrl } from './generated-picture'
 import { tMain, type MainStringKey } from './i18n/strings-main'
 import { boardPdf } from './pdf-export'
 import { draftPathIn, fileNameOf, readRecovery, recoveryPathFor } from './recovery'
@@ -52,6 +54,7 @@ interface Runtime {
   theme(): Theme
   aiModelSettings?: boolean
   insertPicture?(wc: WebContents, target: InsertTarget, picture: BoardPicture): Promise<void>
+  generatePicture?(prompt: string, aspect?: string): Promise<Uint8Array>
   defaultDir(): string
   // where the unsaved state of saved boards is kept against a crash
   recoveryDir(): string
@@ -99,6 +102,10 @@ const OPS_TIMEOUT_MS = 10_000
 let copied: { shapes: Shape[]; picked: string[]; from: number } | undefined
 const copiedShapes = z.array(shapeSchema).min(1).max(5000)
 const copiedPicks = z.array(z.string().max(100)).max(5000)
+const picturePrompt = z.object({
+  prompt: z.string().trim().min(1).max(2000),
+  aspect: z.enum(PICTURE_ASPECTS).optional(),
+})
 const savingPaths = new Set<string>()
 const RECOVERY_INTERVAL_MS = 30_000
 let runtime: Runtime
@@ -362,6 +369,7 @@ export function registerWhiteboardIpc(): void {
       theme: runtime.theme(),
       aiModelSettings: runtime.aiModelSettings,
       insertTargets: !!runtime.insertPicture,
+      aiPictures: !!runtime.generatePicture,
       copied: !!copied,
     }
   })
@@ -443,10 +451,27 @@ export function registerWhiteboardIpc(): void {
     if (senderFrame !== sender.mainFrame || !sessions.has(sender.id)) {
       throw new Error('Invalid whiteboard frame.')
     }
-    const { board } = activeSession(sender)
+    const { board, path } = activeSession(sender)
     const ids = only === undefined ? undefined : new Set(copiedPicks.parse(only))
     const shapes = ids ? board.shapes.filter((shape) => ids.has(shape.id)) : board.shapes
-    return writeVsdx(boardToVisio({ ...board, shapes }).pages, { title: board.title })
+    // named after the board's file, as every other export is; the name the board carries
+    // only until it has one
+    return writeVsdx(boardToVisio({ ...board, shapes }).pages, {
+      title: path ? basename(path, extname(path)) : board.title,
+    })
+  })
+  ipcMain.handle(ipc.generatePicture, async ({ sender, senderFrame }, prompt, aspect) => {
+    if (senderFrame !== sender.mainFrame || !sessions.has(sender.id)) {
+      throw new Error('Invalid whiteboard frame.')
+    }
+    const asked = picturePrompt.safeParse({ prompt, aspect })
+    if (!runtime.generatePicture || !asked.success) throw new Error('Invalid picture request.')
+    try {
+      const made = await runtime.generatePicture(asked.data.prompt, asked.data.aspect)
+      return { dataUrl: generatedPictureDataUrl(made) }
+    } catch (reason) {
+      return { error: reason instanceof Error ? reason.message : String(reason) }
+    }
   })
   ipcMain.handle(ipc.copyPicture, ({ sender, senderFrame }, dataUrl, width, height) => {
     if (senderFrame !== sender.mainFrame || !sessions.has(sender.id)) {
@@ -523,6 +548,7 @@ export function whiteboardFileRenamed(wc: WebContents, newPath: string): void {
   const session = sessions.get(wc.id)
   if (session?.path) {
     session.path = newPath
+    if (!wc.isDestroyed()) wc.send(ipc.path, newPath)
     const move = () =>
       inTurn(async () => {
         const from = session.copy
@@ -633,6 +659,7 @@ function saveWhiteboard(
       if (!wc.isDestroyed()) {
         runtime.saved?.(wc, path)
         wc.send(ipc.saved, revision)
+        wc.send(ipc.path, path)
       }
       return true
     } finally {
