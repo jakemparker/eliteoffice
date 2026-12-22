@@ -62,11 +62,11 @@ jobs:
 
   mac:
     needs: version
-    # An Intel machine builds the Apple Silicon app: GitHub kept cancelling this
-    # job for lack of a free Apple Silicon runner. electron-builder.cjs pins the
-    # package to arm64, the helpers are universal, and the architecture check
-    # below refuses anything that would not run on Apple Silicon.
-    runs-on: macos-15-intel
+    # Not macos-15 or macos-15-intel: in December 2026 GitHub cancelled this job
+    # seven times because it never assigned a machine for those labels.
+    # Whatever builds it, electron-builder.cjs pins the package to arm64 and the
+    # architecture check below refuses anything that would not run on it.
+    runs-on: macos-latest
     timeout-minutes: 90
     env:
       VERSION: ${{ needs.version.outputs.version }}
