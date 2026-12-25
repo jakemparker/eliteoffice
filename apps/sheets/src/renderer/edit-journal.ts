@@ -22,8 +22,10 @@ import { columnLabel, parseRange } from '@genoffice/xlsx-gateway/domain/cell-add
 import { fillDisplayColor, resolveStyleColor } from '@genoffice/xlsx-gateway/domain/style-color'
 import { splitSheetRef } from '@genoffice/xlsx-gateway/domain/chart-visual'
 import { CHART_CATEGORY_WIRE_MAX, CHART_TEXT_WIRE_MAX } from '../shared/desktop-api'
+import type { PageMarginsSetting } from '@genoffice/xlsx-gateway/shared/edit-schemas'
 import { ADDABLE_SHAPE_TYPES } from '@genoffice/xlsx-gateway/shared/shape-types'
 import { INDENT_STEP_PX } from './selection-format'
+import { mapAreasToScreen, mapTitleRowsToScreen } from './print-settings'
 import type { SharedFormulaResolver } from './shared-formula-journal'
 import type { SheetProtectionInfo } from './sheet-protection'
 import { fileToScreen } from './view-transform'
@@ -296,7 +298,8 @@ export interface PageSetupJournalState {
   fitToHeight?: number
   /// Scale and fit are exclusive; whichever the user touched last wins.
   fitToPage?: boolean
-  margins?: 'normal' | 'wide' | 'narrow'
+  /// A preset, or Custom Margins: six distances in inches.
+  margins?: PageMarginsSetting
   printGridlines?: boolean
   printHeadings?: boolean
   showGridlines?: boolean
@@ -1865,9 +1868,20 @@ export function recordStructuralOp(
     }
     journal.hyperlinks.set(sheetId, shiftedLinks)
   }
-  // Journaled manual page breaks are a screen-space replacement set; a break
-  // sitting on a deleted line disappears with it.
+  // Session print ranges already include earlier edits. Only the new operation
+  // moves them. File-defined ranges are mapped separately at print/save time.
   const pageSetup = journal.pageSetup.get(sheetId)
+  if (pageSetup?.printArea) {
+    recordPageSetup(journal, sheetId, {
+      printArea: mapAreasToScreen([pageSetup.printArea], [op])[0] ?? null,
+    })
+  }
+  if (axis === 'row' && pageSetup?.printTitles && /^\d+:\d+$/.test(pageSetup.printTitles)) {
+    recordPageSetup(journal, sheetId, {
+      printTitles: mapTitleRowsToScreen(pageSetup.printTitles, [op]),
+    })
+  }
+  // A manual page break sitting on a deleted line disappears with it.
   const breaksKey = axis === 'row' ? 'rowBreaks' : 'colBreaks'
   const breaks = pageSetup?.[breaksKey]
   if (pageSetup && breaks !== undefined) {
@@ -1878,7 +1892,7 @@ export function recordStructuralOp(
           .filter((position): position is number => position !== null && position > 0),
       ),
     ].sort((a, b) => a - b)
-    journal.pageSetup.set(sheetId, { ...pageSetup, [breaksKey]: moved })
+    recordPageSetup(journal, sheetId, { [breaksKey]: moved })
   }
   // Session visuals and pending chart edits follow the same shift: the save
   // appends/applies them after the file's own structural pass, so they must
@@ -2030,8 +2044,8 @@ function withFittedRowHeights(
   })
 }
 
-/// The save request refuses more structural operations than this.
-export const MAX_SAVE_STRUCTURAL_OPS = 1_000
+/// Each row size is a pass over the whole sheet for the gateway.
+const MAX_SAVE_FITTED_SIZES = 1_000
 
 export function toSaveStructuralOps(
   journal: EditJournal,
@@ -2055,7 +2069,8 @@ export function toSaveStructuralOps(
   const fitted = build(true)
   // Many differently fitted rows must not cost the save: they fall back to
   // plain auto rows, which reopen at the default height.
-  return fitted.length > MAX_SAVE_STRUCTURAL_OPS ? build(false) : fitted
+  const heights = fitted.filter((op) => op.kind === 'set-row-size' && op.fitted).length
+  return heights > MAX_SAVE_FITTED_SIZES ? build(false) : fitted
 }
 
 export interface BulkConstantFillRecord {
