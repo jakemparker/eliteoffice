@@ -36,7 +36,9 @@ git fetch upstream && git merge upstream/main
 with the EliteOffice self-signed certificate) and the x64 Linux AppImage, deb and rpm (installed as
 `eliteoffice` under `/opt/EliteOffice`, see `apps/shell/build/eliteoffice-linux.cjs`), then publishes them
 as one GitHub Release with `latest-mac.yml` and `latest-linux.yml`. Run it by hand with "publish" off to
-build and check without releasing. Installed copies use GenOffice's own updater pointed at
+build and check without releasing. The Mac job runs on `macos-latest`, because GitHub
+kept cancelling it for lack of a free `macos-15` machine, and fails if any program inside the app lacks
+Apple Silicon code. Installed copies use GenOffice's own updater pointed at
 `https://github.com/jakemparker/eliteoffice/releases/latest/download`: on launch and every 4 hours they
 check for a newer version, show the "A new version is available" card, download it and restart into it.
 

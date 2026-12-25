@@ -62,7 +62,11 @@ jobs:
 
   mac:
     needs: version
-    runs-on: macos-15
+    # Not macos-15 or macos-15-intel: in December 2026 GitHub cancelled this job
+    # seven times because it never assigned a machine for those labels.
+    # Whatever builds it, electron-builder.cjs pins the package to arm64 and the
+    # architecture check below refuses anything that would not run on it.
+    runs-on: macos-latest
     timeout-minutes: 90
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -150,6 +154,30 @@ jobs:
           mkdir -p "$RUNNER_TEMP/out"
           cp "EliteOffice-$VERSION-arm64.dmg" "EliteOffice-$VERSION-arm64-mac.zip" latest-mac.yml "$RUNNER_TEMP/out/"
           ls -la "$RUNNER_TEMP/out"
+
+      - name: Check that everything in the app runs on Apple Silicon
+        working-directory: apps/shell/release
+        run: |
+          set -euo pipefail
+          APP=mac-arm64/EliteOffice.app
+          test "$(lipo -archs "$APP/Contents/MacOS/EliteOffice")" = arm64
+          test -f "$APP/Contents/Resources/native/xlsx-sidecar"
+          test -f "$APP/Contents/Resources/ocr/vision-ocr"
+          COUNT=0
+          BAD=0
+          while IFS= read -r -d '' FILE; do
+            # lipo fails on anything that is not a Mac program or library
+            ARCHS=$(lipo -archs "$FILE" 2>/dev/null) || continue
+            COUNT=$((COUNT + 1))
+            echo "$ARCHS  ${FILE#"$APP/"}"
+            case " $ARCHS " in
+              *" arm64 "*) ;;
+              *) echo "::error::No Apple Silicon code in ${FILE#"$APP/"} ($ARCHS)"; BAD=1 ;;
+            esac
+          done < <(find "$APP" -type f -print0)
+          echo "$COUNT programs and libraries checked"
+          test "$COUNT" -gt 0
+          test "$BAD" -eq 0
 
       - name: Keep the packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
