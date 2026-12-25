@@ -43,6 +43,8 @@ export interface StopJudge {
 export function createStopJudge(deps: {
   ask(request: ChatRequest, signal: AbortSignal): Promise<ChatMessage>
   stop(): void
+  /** EliteOffice: how long the answer may take, when the model needs longer than JUDGE_MS */
+  judgeMs?(): number
   onJudged?(judged: { command: string; said: string; stop: boolean; ms: number }): void
 }): StopJudge {
   let asking: { command: string; said: string[]; over: AbortController } | null = null
@@ -51,7 +53,10 @@ export function createStopJudge(deps: {
   const judge = async (mine: NonNullable<typeof asking>): Promise<void> => {
     const began = Date.now()
     const said = mine.said.join(' / ')
-    const signal = AbortSignal.any([mine.over.signal, AbortSignal.timeout(JUDGE_MS)])
+    const signal = AbortSignal.any([
+      mine.over.signal,
+      AbortSignal.timeout(deps.judgeMs?.() ?? JUDGE_MS),
+    ])
     const stop = await deps
       .ask(stopQuestion(mine.command, said), signal)
       .then(saysStop, () => false)

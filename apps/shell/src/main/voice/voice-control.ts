@@ -149,7 +149,7 @@ import {
   undoIsOneStep,
   type QuickDone,
 } from './voice-quick'
-import { createStopJudge } from './voice-stop'
+import { createStopJudge, JUDGE_MS } from './voice-stop'
 import { createConfirmer, type Confirmed } from './voice-confirm'
 import { VIEW_KINDS, viewTools, type ViewFront } from './voice-view'
 import { closeTools } from './voice-close'
@@ -3987,14 +3987,16 @@ async function fastRound(
 /** A request takes a second or two: one that has said nothing by now has stalled, and asking again is quicker than waiting it out. */
 const LLM_FIRST_TRY_MS = 20_000
 const CLI_FIRST_TRY_MS = 120_000 // EliteOffice
+const CLI_JUDGE_MS = 15_000 // EliteOffice
 
 /** EliteOffice: a subscription CLI starts a program for every turn, so a slow first answer is not a stall */
-function firstTryMs(): number {
-  if (chosenVoiceModels(voiceModels(), Boolean(gskApiKey())).fast !== 'main')
-    return LLM_FIRST_TRY_MS
+function fastIsCli(): boolean {
+  if (chosenVoiceModels(voiceModels(), Boolean(gskApiKey())).fast !== 'main') return false
   const target = mainModel()
-  return target && providerUsesCliLogin(target.provider) ? CLI_FIRST_TRY_MS : LLM_FIRST_TRY_MS
+  return Boolean(target && providerUsesCliLogin(target.provider))
 }
+
+const firstTryMs = (): number => (fastIsCli() ? CLI_FIRST_TRY_MS : LLM_FIRST_TRY_MS)
 
 async function complete(request: ChatRequest, signal: AbortSignal): Promise<ChatMessage> {
   const stalled = AbortSignal.timeout(firstTryMs())
@@ -4384,6 +4386,7 @@ function stopAll(ends = true): void {
 
 const stopJudge = createStopJudge({
   ask: (request, signal) => fastRound(voiceModels(), request, signal),
+  judgeMs: () => (fastIsCli() ? CLI_JUDGE_MS : JUDGE_MS), // EliteOffice
   stop: () => {
     if (running || pending) stopAll()
   },

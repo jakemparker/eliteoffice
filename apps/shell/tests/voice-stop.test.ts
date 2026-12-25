@@ -92,6 +92,19 @@ describe('stops in other words', () => {
     judge.drop()
   })
 
+  it('gives a slower model the time it is said to need', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+    const slow = createStopJudge({
+      ask: () => Promise.resolve(answer('STOP')),
+      judgeMs: () => 15_000,
+      stop: vi.fn(),
+    })
+    slow.hear('bold the title', 'that will do')
+    await slow.settled(live)
+    expect(timeout).toHaveBeenCalledWith(15_000)
+    timeout.mockRestore()
+  })
+
   it('lets go of a step whose command is stopped, without waiting for the verdict', async () => {
     const { asked, stop, judge } = judged()
     const command = new AbortController()
