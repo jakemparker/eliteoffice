@@ -10,6 +10,7 @@
 
 import JSZip from 'jszip'
 import type { ChatMessage } from '@genoffice/project-store'
+import { brandText } from '@genoffice/electron-utils/brand' // EliteOffice
 
 export interface ExportedConversation {
   chatId: string
@@ -78,7 +79,7 @@ export function buildConversationExport(input: {
   exportedAt?: string
 }): ConversationExport {
   return {
-    app: 'GenOffice',
+    app: brandText('GenOffice'),
     type: 'knowledge-base-conversation',
     version: 1,
     exportedAt: input.exportedAt ?? new Date().toISOString(),
@@ -136,7 +137,7 @@ export async function buildConversationsZip(input: {
   })
 
   const index: ExportIndex = {
-    app: 'GenOffice',
+    app: brandText('GenOffice'),
     type: 'knowledge-base-export',
     version: 1,
     exportedAt,
@@ -148,7 +149,7 @@ export async function buildConversationsZip(input: {
   zip.file(
     'README.md',
     [
-      '# GenOffice knowledge-base conversations',
+      brandText('# GenOffice knowledge-base conversations'),
       '',
       `Exported at: ${exportedAt}`,
       `Conversations: ${conversations.length}`,
