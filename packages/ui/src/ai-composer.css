@@ -140,6 +140,49 @@
   background: var(--color-bg-page);
 }
 
+/* EliteOffice: a select is as wide as its longest option, which left the model
+ * name no room and pushed the send button out of the box. It takes the width of
+ * the chosen style, and in a panel's narrow row only the icon, which keeps the
+ * whole select as its (transparent) click target and is tinted while a style
+ * other than the default is on. */
+.ai-reply-style select {
+  field-sizing: content;
+}
+
+@container ai-input-footer (max-width: 440px) {
+  .ai-reply-style {
+    position: relative;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+  }
+
+  .ai-reply-style:hover {
+    color: var(--color-text-primary);
+  }
+
+  .ai-reply-style:has(option:checked:not([value='default'])) {
+    color: var(--accent);
+  }
+
+  .ai-reply-style:has(select:focus-visible) {
+    outline: 2px solid var(--accent);
+  }
+
+  .ai-reply-style svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .ai-reply-style select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+  }
+}
+
 /* when the row runs out of room the model name gives way first */
 .ai-input-footer .ai-model-picker {
   flex-shrink: 20;
