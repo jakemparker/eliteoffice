@@ -40,11 +40,53 @@ function octavoLinuxScript(text) {
     .join('Octavo Presentation.pptx')
 }
 
-function generatedScript(buildDir, name) {
+/**
+ * EliteOffice becoming Octavo. The app that installs the update restarts itself
+ * from /opt/EliteOffice, and agents' settings may name the program there, so
+ * those paths lead to the new folder. rpm runs this before it removes the old
+ * package, whose removal deletes a `genoffice` link that still points at it:
+ * the link is taken over here.
+ */
+function takeOverOldInstall(text) {
+  const app = 'app="/opt/Octavo"\n'
+  const ours = '/opt/Octavo/*) ;;'
+  if (!text.includes(app) || !text.includes(ours))
+    throw new Error('linux-after-install.sh changed: update takeOverOldInstall')
+  return text
+    .replace(
+      app,
+      `${app}case "$(dpkg-query -W -f='\${db:Status-Status}' eliteoffice 2>/dev/null)" in
+  installed|config-files|half-installed) replaced=1 ;;
+  *) replaced= ;;
+esac
+if [ -n "$replaced" ] && [ ! -e /opt/EliteOffice ]; then
+  ln -sfn "$app" /opt/EliteOffice && ln -sfn octavo "$app/eliteoffice" || true
+fi
+`,
+    )
+    .replace(ours, '/opt/Octavo/*|/opt/EliteOffice/*) ;;')
+}
+
+/** The links takeOverOldInstall made go with the package */
+function dropOldLinks(text) {
+  const start = 'profile="/etc/apparmor.d/octavo"\n'
+  if (!text.includes(start))
+    throw new Error('linux-after-remove.sh changed: update dropOldLinks')
+  return text.replace(
+    start,
+    `if [ "$(readlink /opt/EliteOffice 2>/dev/null)" = /opt/Octavo ]; then
+  rm -f /opt/EliteOffice /opt/Octavo/eliteoffice
+  rmdir /opt/Octavo 2>/dev/null || true
+fi
+${start}`,
+  )
+}
+
+function generatedScript(buildDir, name, adjust) {
   const outDir = join(tmpdir(), 'octavo-linux-scripts')
   mkdirSync(outDir, { recursive: true })
   const out = join(outDir, name)
-  writeFileSync(out, octavoLinuxScript(readFileSync(join(buildDir, name), 'utf-8')), {
+  writeFileSync(out, adjust(octavoLinuxScript(readFileSync(join(buildDir, name), 'utf-8'))), {
     mode: 0o755,
   })
   return out
@@ -77,8 +119,8 @@ function applyOctavoLinux(config, buildDir) {
       if (appImageEntry[key]) appImageEntry[key] = REPO_URL
     }
   }
-  const afterInstall = generatedScript(buildDir, 'linux-after-install.sh')
-  const afterRemove = generatedScript(buildDir, 'linux-after-remove.sh')
+  const afterInstall = generatedScript(buildDir, 'linux-after-install.sh', takeOverOldInstall)
+  const afterRemove = generatedScript(buildDir, 'linux-after-remove.sh', dropOldLinks)
   if (config.deb) {
     Object.assign(config.deb, {
       packageName: 'octavo',

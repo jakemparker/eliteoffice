@@ -58,6 +58,17 @@ describe('adoptOldFolder', () => {
     expect(readFileSync(join(oldDir, 'app-settings.json'), 'utf8')).toBe('other')
   })
 
+  it('moves the link when the old folder is one', () => {
+    const elsewhere = join(root, 'other-disk')
+    settings(elsewhere)
+    symlinkSync(elsewhere, oldDir)
+    expect(currentFolder(oldDir, newDir)).toBe(oldDir)
+    expect(adoptOldFolder(oldDir, newDir)).toBe(newDir)
+    expect(adoptOldFolder(oldDir, newDir)).toBe(newDir)
+    expect(readFileSync(join(newDir, 'app-settings.json'), 'utf8')).toBe('mine')
+    expect(readFileSync(join(oldDir, 'app-settings.json'), 'utf8')).toBe('mine')
+  })
+
   it('uses the new name on a first install', () => {
     expect(adoptOldFolder(oldDir, newDir)).toBe(newDir)
     expect(existsSync(oldDir)).toBe(false)

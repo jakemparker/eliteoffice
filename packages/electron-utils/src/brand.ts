@@ -19,13 +19,18 @@ export function brandText<T>(value: T): T {
   return value.split('GenOffice').join('Octavo') as T
 }
 
+/** An absolute path up to its extension or, without one, to the next space */
+const PATH = String.raw`(?<![\w.)\]}<>-])(?:[A-Za-z]:\\|~?/)(?:[^\n"'\`]*?\.[A-Za-z0-9]{2,5}(?![\w.])|[^\s"'\`]*)`
+
 /**
  * brandText for a sentence that may quote a path: a folder or file called
- * GenOffice keeps its name (`~/Documents/GenOffice/report.docx`).
+ * GenOffice keeps its name (`~/Documents/GenOffice/My GenOffice notes.docx`).
  */
 export function brandMessage(text: string): string {
   if (!brandingOn()) return text
-  return text.replace(/(?<![\\/])GenOffice(?![\\/])/g, 'Octavo')
+  return text.replace(new RegExp(`${PATH}|(?<![\\\\/])GenOffice(?![\\\\/])`, 'g'), (found) =>
+    found === 'GenOffice' ? 'Octavo' : found,
+  )
 }
 
 /**

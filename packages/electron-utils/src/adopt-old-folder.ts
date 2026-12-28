@@ -2,16 +2,25 @@
  * Octavo was called EliteOffice up to 0.15.x. Its folders carry the product's
  * name, so an installed copy that updates finds its settings under the old one.
  */
-import { lstatSync, readdirSync, readlinkSync, renameSync, rmdirSync, symlinkSync } from 'node:fs'
+import {
+  readdirSync,
+  readlinkSync,
+  realpathSync,
+  renameSync,
+  rmdirSync,
+  statSync,
+  symlinkSync,
+} from 'node:fs'
 import { basename, join } from 'node:path'
 
 /** the product's name before the rename: only for finding what it left behind */
 export const OLD_PRODUCT_NAME = 'EliteOffice'
 export const OLD_HOME_DIR = '.eliteoffice'
 
-function isRealDir(path: string): boolean {
+/** A folder, or a link to one: people keep these on another disk */
+function isDir(path: string): boolean {
   try {
-    return lstatSync(path).isDirectory()
+    return statSync(path).isDirectory()
   } catch {
     return false
   }
@@ -44,12 +53,13 @@ function inUse(profile: string): boolean {
  * is still running, or when the move failed: it is tried again at the next start.
  */
 export function adoptOldFolder(oldDir: string, newDir: string): string {
-  if (!isRealDir(oldDir)) return newDir
-  const taken = isRealDir(newDir) && !isEmptyDir(newDir)
-  if (taken) return newDir
+  if (!isDir(oldDir)) return newDir
+  // already moved (the old path is the link left behind), or a profile of its own
+  if (isDir(newDir) && (realpathSync(oldDir) === realpathSync(newDir) || !isEmptyDir(newDir)))
+    return newDir
   if (inUse(oldDir)) return oldDir
   try {
-    if (isRealDir(newDir)) rmdirSync(newDir)
+    if (isDir(newDir)) rmdirSync(newDir)
     renameSync(oldDir, newDir)
   } catch {
     return oldDir
@@ -64,5 +74,5 @@ export function adoptOldFolder(oldDir: string, newDir: string): string {
 
 /** The folder a name stands for without moving anything: the old one while only that is there */
 export function currentFolder(oldDir: string, newDir: string): string {
-  return !isRealDir(newDir) && isRealDir(oldDir) ? oldDir : newDir
+  return !isDir(newDir) && isDir(oldDir) ? oldDir : newDir
 }

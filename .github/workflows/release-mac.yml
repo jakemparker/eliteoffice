@@ -236,6 +236,39 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # Trial runs only: a release must not hang on another registry. 0.15.12 is
+      # the last release under the old name.
+      - name: Check the update from EliteOffice
+        if: github.event_name == 'workflow_dispatch' && !inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          mkdir "$RUNNER_TEMP/old" && cd "$RUNNER_TEMP/old"
+          gh release download v0.15.12 -R "$GITHUB_REPOSITORY" -p '*.deb' -p '*.rpm'
+          sudo apt-get install -y ./eliteoffice_0.15.12_amd64.deb
+          test "$(readlink /usr/bin/genoffice)" = /opt/EliteOffice/resources/cli/genoffice
+          # what the running app does: dpkg -i, then it starts its own old path again
+          sudo dpkg -i "$RUNNER_TEMP/out/octavo_${VERSION}_amd64.deb"
+          ! dpkg -s eliteoffice 2>/dev/null | grep -q '^Status: install ok installed'
+          test "$(readlink -f /opt/EliteOffice/eliteoffice)" = /opt/Octavo/octavo
+          test "$(readlink /usr/bin/genoffice)" = /opt/Octavo/resources/cli/genoffice
+          genoffice --version
+          /opt/EliteOffice/resources/cli/genoffice --version
+          sudo apt-get remove -y octavo
+          test ! -e /opt/EliteOffice && test ! -e /opt/Octavo && test ! -L /usr/bin/genoffice
+          # a first install leaves no trace of the old name
+          sudo dpkg --purge eliteoffice octavo
+          sudo dpkg -i "$RUNNER_TEMP/out/octavo_${VERSION}_amd64.deb"
+          test ! -e /opt/EliteOffice
+          docker run --rm -v "$RUNNER_TEMP:/w" -e VERSION fedora:43 bash -euxc '
+            dnf install -y /w/old/eliteoffice-0.15.12.x86_64.rpm
+            test "$(readlink /usr/bin/genoffice)" = /opt/EliteOffice/resources/cli/genoffice
+            dnf install -y "/w/out/octavo-$VERSION.x86_64.rpm"
+            ! rpm -q eliteoffice
+            test "$(readlink /usr/bin/genoffice)" = /opt/Octavo/resources/cli/genoffice
+            genoffice --version'
+
   publish:
     needs: [version, mac, linux]
     if: github.event_name == 'push' || inputs.publish
