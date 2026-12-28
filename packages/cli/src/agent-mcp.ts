@@ -1,5 +1,6 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join } from 'node:path'
+import { COMMAND_NAME, OLD_COMMAND_NAME } from '@genoffice/i18n' // Octavo
 import { agentConfigDir, type AgentId } from './agent-skills'
 import { realizedPath, writeOutput } from './fs'
 import { withCompactSchemas, type McpLaunch } from './mcp-launch'
@@ -11,7 +12,18 @@ import { withCompactSchemas, type McpLaunch } from './mcp-launch'
  * never replaced unless forced. Paths and shapes follow each agent's docs.
  */
 
-export const MCP_SERVER_NAME = 'genoffice'
+export const MCP_SERVER_NAME = COMMAND_NAME
+
+/**
+ * Octavo: an entry written before the command was renamed. It is under the old
+ * name and starts this app; a `genoffice` entry of an installed GenOffice, or one
+ * that only names the bare command, is not ours to move.
+ */
+export function readOldMcpEntry(id: AgentId, file: string, launch: McpLaunch): boolean {
+  if (MCP_SERVER_NAME === OLD_COMMAND_NAME) return false
+  const { status, command } = readMcpEntry(id, file, launch, OLD_COMMAND_NAME)
+  return status === 'stale' && /[\\/](EliteOffice|Octavo)(\.app)?[\\/]/.test(command ?? '')
+}
 
 export type McpEntryStatus =
   /** no genoffice entry in the file */
@@ -199,7 +211,12 @@ export function mcpSnippet(id: AgentId, launch: McpLaunch): string {
   )
 }
 
-export function readMcpEntry(id: AgentId, file: string, launch: McpLaunch): McpEntryState {
+export function readMcpEntry(
+  id: AgentId,
+  file: string,
+  launch: McpLaunch,
+  name = MCP_SERVER_NAME,
+): McpEntryState {
   const def = MCP_AGENTS.find((a) => a.id === id)!
   if (!existsSync(file)) {
     return def.shape.kind === 'json' && existsSync(jsoncTwin(file))
@@ -207,15 +224,15 @@ export function readMcpEntry(id: AgentId, file: string, launch: McpLaunch): McpE
       : { status: 'absent', command: null }
   }
   const text = readFileSync(file, 'utf-8')
-  if (def.shape.kind === 'toml') return tomlState(text, launch)
-  if (def.shape.kind === 'yaml-cordis') return cordisState(text, launch)
+  if (def.shape.kind === 'toml') return tomlState(text, launch, name)
+  if (def.shape.kind === 'yaml-cordis') return cordisState(text, launch, name)
   if (!text.trim()) return { status: 'absent', command: null }
   const doc = parseJsonObject(text)
   if (!doc) return { status: 'manual', command: null }
   const map = doc[serversKey(def.shape, doc)]
   if (map === undefined) return { status: 'absent', command: null }
   if (!isRecord(map)) return { status: 'manual', command: null }
-  const entry = map[MCP_SERVER_NAME]
+  const entry = map[name]
   if (entry === undefined) return { status: 'absent', command: null }
   const { command, args } = def.shape.launchOf(entry)
   // an entry written with --compact-schemas is the same launch plus one env toggle
@@ -255,18 +272,18 @@ export function writeMcpEntry(id: AgentId, file: string, launch: McpLaunch): voi
 }
 
 /** Remove the genoffice entry; false when there was none. Other keys stay. */
-export function removeMcpEntry(id: AgentId, file: string): boolean {
+export function removeMcpEntry(id: AgentId, file: string, name = MCP_SERVER_NAME): boolean {
   const def = MCP_AGENTS.find((a) => a.id === id)!
   if (!existsSync(file)) return false
   const text = readFileSync(file, 'utf-8')
   if (def.shape.kind === 'toml') {
-    const next = removeTomlTable(text)
+    const next = removeTomlTable(text, name)
     if (next === text) return false
     save(file, next)
     return true
   }
   if (def.shape.kind === 'yaml-cordis') {
-    const next = cordisRemove(text)
+    const next = cordisRemove(text, name)
     if (next === text) return false
     save(file, next)
     return true
@@ -276,8 +293,8 @@ export function removeMcpEntry(id: AgentId, file: string): boolean {
   if (!doc) throw new Error(`${file} is not a JSON object`)
   const key = serversKey(def.shape, doc)
   const map = doc[key]
-  if (!isRecord(map) || !(MCP_SERVER_NAME in map)) return false
-  const { [MCP_SERVER_NAME]: _dropped, ...rest } = map
+  if (!isRecord(map) || !(name in map)) return false
+  const { [name]: _dropped, ...rest } = map
   doc[key] = rest
   save(file, `${JSON.stringify(doc, null, 2)}\n`)
   return true
@@ -367,15 +384,15 @@ function cordisBlockInfo(block: string[]): { id: string | null; serverName: stri
   return { id, serverName }
 }
 
-function isGenofficeCordisBlock(block: string[]): boolean {
+function isGenofficeCordisBlock(block: string[], name: string): boolean {
   const { id, serverName } = cordisBlockInfo(block)
-  return id === 'mcp-genoffice' || serverName === MCP_SERVER_NAME
+  return id === `mcp-${name}` || serverName === name
 }
 
 /** The line range of the block this app owns, or null when there is none. */
-function cordisOwnRange(lines: string[]): [number, number] | null {
+function cordisOwnRange(lines: string[], name = MCP_SERVER_NAME): [number, number] | null {
   for (const [start, end] of cordisBlockRanges(lines)) {
-    if (isGenofficeCordisBlock(lines.slice(start, end))) return [start, end]
+    if (isGenofficeCordisBlock(lines.slice(start, end), name)) return [start, end]
   }
   return null
 }
@@ -402,10 +419,10 @@ function cordisLaunchOf(block: string[]): { command: string | null; args: string
   return { command, args }
 }
 
-function cordisState(text: string, launch: McpLaunch): McpEntryState {
+function cordisState(text: string, launch: McpLaunch, name: string): McpEntryState {
   const lines = text.split('\n')
   if (!cordisIsSequence(lines)) return { status: 'manual', command: null }
-  const own = cordisOwnRange(lines)
+  const own = cordisOwnRange(lines, name)
   if (!own) return { status: 'absent', command: null }
   const block = lines.slice(own[0], own[1])
   const { command, args } = cordisLaunchOf(block)
@@ -427,10 +444,10 @@ function cordisEntryLines(launch: McpLaunch): string[] {
   const env = Object.entries(launch.env ?? {})
   return [
     '- insert:',
-    '  - id: mcp-genoffice',
+    `  - id: mcp-${MCP_SERVER_NAME}`,
     "    name: '@deepseek-ai/dsh-mcp-client'",
     '    config:',
-    '      serverName: genoffice',
+    `      serverName: ${MCP_SERVER_NAME}`,
     '      transport: stdio',
     `      command: ${command}`,
     `      args: [${args}]`,
@@ -465,15 +482,17 @@ function cordisUpsert(text: string, launch: McpLaunch): string {
 }
 
 /** Drop our block; every other line keeps its bytes. */
-function cordisRemove(text: string): string {
+function cordisRemove(text: string, name: string): string {
   const lines = text.split('\n')
   if (!cordisIsSequence(lines)) return text
-  const own = cordisOwnRange(lines)
+  const own = cordisOwnRange(lines, name)
   if (!own) return text
   return [...lines.slice(0, own[0]), ...lines.slice(own[1])].join('\n')
 }
 
-const LAUNCHER_NAMES = new Set(['genoffice', 'genoffice.cmd', 'genoffice.exe'])
+const LAUNCHER_NAMES = new Set(
+  [OLD_COMMAND_NAME, COMMAND_NAME].flatMap((name) => [name, `${name}.cmd`, `${name}.exe`]),
+)
 
 /**
  * Any genoffice launcher, whatever install it came from (an older app path is
@@ -537,8 +556,10 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v)
 }
 
-const TOML_HEADER =
-  /^\s*\[\s*mcp_servers\s*\.\s*(?:"genoffice"|'genoffice'|genoffice)\s*(\.[^\]]*)?\]/
+const tomlHeader = (name: string) =>
+  new RegExp(
+    `^\\s*\\[\\s*mcp_servers\\s*\\.\\s*(?:"${name}"|'${name}'|${name})\\s*(\\.[^\\]]*)?\\]`,
+  )
 
 /** `env` becomes the `[mcp_servers.genoffice.env]` sub-table Codex reads its `env` map from. */
 function tomlTable(launch: McpLaunch): string {
@@ -550,10 +571,11 @@ function tomlTable(launch: McpLaunch): string {
 }
 
 /** The `[mcp_servers.genoffice]` table and its sub-tables (`[mcp_servers.genoffice.env]`), as line ranges. */
-function tomlTableLines(lines: string[]): Array<[number, number]> {
+function tomlTableLines(lines: string[], name: string): Array<[number, number]> {
+  const header = tomlHeader(name)
   const out: Array<[number, number]> = []
   for (let i = 0; i < lines.length; i++) {
-    if (!TOML_HEADER.test(lines[i]!)) continue
+    if (!header.test(lines[i]!)) continue
     let end = i + 1
     while (end < lines.length && !/^\s*\[/.test(lines[end]!)) end++
     out.push([i, end])
@@ -565,11 +587,11 @@ function tomlTableLines(lines: string[]): Array<[number, number]> {
 const meaningful = (lines: string[]) =>
   lines.map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
 
-function tomlState(text: string, launch: McpLaunch): McpEntryState {
+function tomlState(text: string, launch: McpLaunch, name: string): McpEntryState {
   const lines = text.split('\n')
-  const ranges = tomlTableLines(lines)
+  const ranges = tomlTableLines(lines, name)
   if (!ranges.length) return { status: 'absent', command: null }
-  const own = ranges.find(([start]) => !TOML_HEADER.exec(lines[start]!)?.[1])
+  const own = ranges.find(([start]) => !tomlHeader(name).exec(lines[start]!)?.[1])
   const block = own ? lines.slice(own[0], own[1]) : []
   const command = tomlString(block, 'command')
   const written = ranges.flatMap(([s, e]) => meaningful(lines.slice(s, e))).join('\n')
@@ -609,9 +631,9 @@ function tomlStrings(block: string[], key: string): string[] {
   }
 }
 
-function removeTomlTable(text: string): string {
+function removeTomlTable(text: string, name = MCP_SERVER_NAME): string {
   const lines = text.split('\n')
-  const ranges = tomlTableLines(lines)
+  const ranges = tomlTableLines(lines, name)
   if (!ranges.length) return text
   const keep: string[] = []
   let i = 0

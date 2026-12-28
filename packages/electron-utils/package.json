@@ -45,6 +45,7 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
+    "@genoffice/i18n": "*",
     "officecrypto-tool": "^0.0.19",
     "parse5": "^8.1.1",
     "undici": "^6.29.1"

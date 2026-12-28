@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { brandMessage } from '@genoffice/electron-utils/brand' // Octavo
+import { COMMAND_NAME } from '@genoffice/i18n' // Octavo
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flagBool, parseArgs } from './args'
@@ -107,7 +108,9 @@ export async function runCli(argv: readonly string[], opts: RunOptions = {}): Pr
   }
 
   if (flagBool(args, 'version')) {
-    io.stdout(json ? JSON.stringify({ status: 'ok', version: VERSION }) : `genoffice ${VERSION}`)
+    io.stdout(
+      json ? JSON.stringify({ status: 'ok', version: VERSION }) : `${COMMAND_NAME} ${VERSION}`,
+    )
     return EXIT.ok
   }
   if (name === null || (name === 'help' && args.positionals.length === 0)) {
@@ -260,7 +263,7 @@ if (isMain) {
   const exit = (code: number) => process.stdout.write('', () => process.exit(code))
   runCli(process.argv.slice(2)).then(exit, (err) => {
     process.stderr.write(
-      `genoffice: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}\n`,
+      `${COMMAND_NAME}: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}\n`,
     )
     exit(EXIT.conversion)
   })

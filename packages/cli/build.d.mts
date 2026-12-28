@@ -5,3 +5,4 @@ export declare function resolveCliVersion(env: NodeJS.ProcessEnv, packageVersion
 export declare function cliVersionBanner(cliVersion: string): string
 export declare function readBundledCliVersion(bundleText: string): string | null
 export declare function findElectronRequires(bundleText: string): string[]
+export function renameCommandInSource(source: string): string

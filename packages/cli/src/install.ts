@@ -11,6 +11,7 @@ import {
   unlinkSync,
 } from 'node:fs'
 import { basename, dirname, isAbsolute, join, resolve, win32 } from 'node:path'
+import { COMMAND_NAME, OLD_COMMAND_NAME } from '@genoffice/i18n' // Octavo
 
 /**
  * Making `genoffice` reachable from a terminal. The launcher ships inside the app
@@ -111,6 +112,16 @@ export function pathHint(dir: string, env: NodeJS.ProcessEnv): string | undefine
   return `export PATH="${shown}:$PATH"`
 }
 
+/**
+ * Octavo: the launcher in the app's cli folder. The packaged app ships it under
+ * the new and the old command name; a checkout only has upstream's.
+ */
+export function launcherIn(dir: string, platform: NodeJS.Platform = process.platform): string {
+  const ext = platform === 'win32' ? '.cmd' : ''
+  const launcher = join(dir, COMMAND_NAME + ext)
+  return existsSync(launcher) ? launcher : join(dir, OLD_COMMAND_NAME + ext)
+}
+
 export function installCliLink(opts: InstallOptions): InstallOutcome {
   const platform = opts.platform ?? process.platform
   if (platform === 'win32') return installWindowsPath(opts)
@@ -121,7 +132,7 @@ export function installCliLink(opts: InstallOptions): InstallOutcome {
   const manual = manualCommand(opts.launcher)
   let occupied: string | undefined
   for (const dir of dirs) {
-    const link = join(dir, 'genoffice')
+    const link = join(dir, COMMAND_NAME)
     const state = linkState(link, opts.launcher)
     if (state === 'ours' && readlinkSync(link) === opts.launcher) {
       return withPathHint({ status: 'present', location: link }, dir, userDirs, env)
@@ -149,7 +160,7 @@ export function installCliLink(opts: InstallOptions): InstallOutcome {
     }
   }
   if (occupied) return { status: 'occupied', location: occupied, manual }
-  return { status: 'unwritable', location: join(dirs[0] ?? '/usr/local/bin', 'genoffice'), manual }
+  return { status: 'unwritable', location: join(dirs[0] ?? '/usr/local/bin', COMMAND_NAME), manual }
 }
 
 /** Read-only twin of `installCliLink`: what a fresh terminal would find, without changing anything. */
@@ -164,7 +175,7 @@ export function inspectCliLink(opts: InstallOptions): InstallOutcome {
   let occupied: string | undefined
   // same walk installCliLink does: an occupied name is skipped, the first free writable dir wins
   for (const dir of dirs) {
-    const link = join(dir, 'genoffice')
+    const link = join(dir, COMMAND_NAME)
     const state = linkState(link, opts.launcher)
     if (state === 'ours' && readlinkSync(link) === opts.launcher) {
       return withPathHint({ status: 'present', location: link }, dir, userDirs, env)
@@ -178,11 +189,11 @@ export function inspectCliLink(opts: InstallOptions): InstallOutcome {
     }
   }
   if (occupied) return { status: 'occupied', location: occupied, manual }
-  return { status: 'unwritable', location: join(dirs[0] ?? '/usr/local/bin', 'genoffice'), manual }
+  return { status: 'unwritable', location: join(dirs[0] ?? '/usr/local/bin', COMMAND_NAME), manual }
 }
 
 function manualCommand(launcher: string): string {
-  return `sudo mkdir -p /usr/local/bin && sudo ln -sf "${launcher}" /usr/local/bin/genoffice`
+  return `sudo mkdir -p /usr/local/bin && sudo ln -sf "${launcher}" /usr/local/bin/${COMMAND_NAME}`
 }
 
 function linkState(
@@ -218,7 +229,7 @@ export function isOurLauncher(target: string, launcher: string): boolean {
   try {
     if (real === realpathSync(launcher)) return true
   } catch {}
-  if (basename(real) !== 'genoffice') return false
+  if (![COMMAND_NAME, OLD_COMMAND_NAME].includes(basename(real))) return false
   const dir = dirname(real)
   return existsSync(join(dir, 'genoffice.cjs')) || existsSync(join(dir, 'genoffice.cmd'))
 }

@@ -1,5 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { brandMessage } from '@genoffice/electron-utils/brand' // Octavo
+import { COMMAND_NAME } from '@genoffice/i18n' // Octavo
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import type { BatchCounts } from '../batch'
@@ -102,7 +103,7 @@ export async function createMcpServer(
   const remote = ctx.mode === 'http'
   const typed = opts.compactSchemas ? undefined : await (typedSchemas ??= loadTypedSchemas())
   const server = new McpServer(
-    { name: 'genoffice', version: VERSION },
+    { name: COMMAND_NAME, version: VERSION },
     { instructions: brandMessage(remote ? remoteInstructions(ctx.baseUrl ?? '') : INSTRUCTIONS) }, // Octavo
   )
 

@@ -1,3 +1,4 @@
+import { COMMAND_NAME } from '@genoffice/i18n' // Octavo
 import { NumberSpin } from '@genoffice/ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -15,7 +16,7 @@ import type { TFunc } from './locale'
  */
 export function mcpConfigExample(port: string): string {
   return JSON.stringify(
-    { mcpServers: { 'genoffice-editor': { url: `http://127.0.0.1:${port}/mcp` } } },
+    { mcpServers: { [`${COMMAND_NAME}-editor`]: { url: `http://127.0.0.1:${port}/mcp` } } },
     null,
     2,
   )

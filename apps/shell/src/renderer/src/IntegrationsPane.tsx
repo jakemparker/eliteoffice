@@ -1,4 +1,5 @@
 import { mcpLaunch, type McpLaunch } from '@genoffice/cli/mcp-launch'
+import { COMMAND_NAME } from '@genoffice/i18n' // Octavo
 import { useCallback, useEffect, useState } from 'react'
 import type { TFunc } from './locale'
 import { McpServerSection } from './McpServerSection'
@@ -28,8 +29,6 @@ interface Pending {
   agentId?: AgentId
 }
 
-export const NPX_INSTALL_COMMAND = 'npx skills add genspark-ai/genoffice'
-
 /** some detected assistant holds an older copy of the skill than the bundled one */
 export const skillUpdateDue = (s: IntegrationsStatus): boolean =>
   s.agents.some((a) => a.state.older === true)
@@ -44,11 +43,11 @@ const shellWord = (w: string) => (/\s/.test(w) ? `"${w}"` : w)
 export function mcpClaudeCommand(launch: McpLaunch): string {
   const env = Object.entries(launch.env ?? {}).map(([k, v]) => `-e ${k}=${v} `)
   const words = [launch.command, ...launch.args].map(shellWord).join(' ')
-  return `claude mcp add ${env.join('')}--transport stdio genoffice -- ${words}`
+  return `claude mcp add ${env.join('')}--transport stdio ${COMMAND_NAME} -- ${words}`
 }
 
 export function mcpConfigJson(launch: McpLaunch): string {
-  const json = JSON.stringify({ mcpServers: { genoffice: launch } }, null, 2)
+  const json = JSON.stringify({ mcpServers: { [COMMAND_NAME]: launch } }, null, 2)
   return json.replace(/"args": \[[^\]]*\]/, `"args": ${JSON.stringify(launch.args)}`)
 }
 
@@ -109,7 +108,8 @@ export function IntegrationsPane({
     setNotice(null)
     setPending({
       kind: 'install',
-      path: row.state.path,
+      // Octavo: a copy under the old command name is replaced by one under the new
+      path: row.state.path.replace(/genoffice([\\/]SKILL\.md)$/, `${COMMAND_NAME}$1`),
       note,
       target: { agentId: row.id },
       agentId: row.id,
@@ -133,7 +133,7 @@ export function IntegrationsPane({
     const sep = dir.includes('\\') && !dir.includes('/') ? '\\' : '/'
     setPending({
       kind: 'install',
-      path: `${dir}${sep}genoffice${sep}SKILL.md`,
+      path: `${dir}${sep}${COMMAND_NAME}${sep}SKILL.md`,
       target: { dir },
     })
   }
@@ -369,20 +369,6 @@ export function IntegrationsPane({
             <button className="set-btn" onClick={() => void downloadZip()}>
               {t('intgDownloadZip')}
             </button>
-          </div>
-
-          <div className="set-intg-option">
-            <span className="set-intg-option-letter">C</span>
-            <div className="set-field-stack">
-              <div className="set-field-label">{t('intgOtherNpxTitle')}</div>
-              <div className="set-field-desc">{t('intgOtherNpxDesc')}</div>
-              <div className="set-intg-code">
-                <code>{NPX_INSTALL_COMMAND}</code>
-                <button className="set-btn" onClick={() => copy(NPX_INSTALL_COMMAND, 'npx')}>
-                  {copied === 'npx' ? t('intgCopied') : t('intgCopy')}
-                </button>
-              </div>
-            </div>
           </div>
 
           {pending && !pending.agentId && confirmBlock(pending)}
