@@ -58,7 +58,8 @@ beforeEach(async () => {
   state.pick.mockReset()
   const { registerDocsIpc } = await import('../src/main/docs-main')
   registerDocsIpc()
-})
+  // the first import compiles the whole Docs main process, which can pass the default 10 s on a busy CI machine
+}, 60_000)
 
 afterEach(() => rmSync(state.root, { recursive: true, force: true }))
 
