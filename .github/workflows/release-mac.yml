@@ -254,22 +254,26 @@ jobs:
           ! dpkg -s eliteoffice 2>/dev/null | grep -q '^Status: install ok installed'
           test "$(readlink -f /opt/EliteOffice/eliteoffice)" = /opt/Octavo/octavo
           test "$(readlink /usr/bin/genoffice)" = /opt/Octavo/resources/cli/genoffice
-          genoffice --version
-          /opt/EliteOffice/resources/cli/genoffice --version
+          test "$(readlink /usr/bin/octavo)" = /opt/Octavo/resources/cli/octavo
+          for command in octavo genoffice /opt/EliteOffice/resources/cli/genoffice; do
+            "$command" --version | grep '^octavo '
+          done
           sudo apt-get remove -y octavo
-          test ! -e /opt/EliteOffice && test ! -e /opt/Octavo && test ! -L /usr/bin/genoffice
+          test ! -e /opt/EliteOffice && test ! -e /opt/Octavo && test ! -L /usr/bin/genoffice && test ! -L /usr/bin/octavo
           # a first install leaves no trace of the old name
           sudo dpkg --purge eliteoffice octavo
           sudo dpkg -i "$RUNNER_TEMP/out/octavo_${VERSION}_amd64.deb"
-          test ! -e /opt/EliteOffice
+          test ! -e /opt/EliteOffice && test ! -L /usr/bin/genoffice
           docker run --rm -v "$RUNNER_TEMP:/w" -e VERSION fedora:43 bash -euxc '
             dnf install -y /w/old/eliteoffice-0.15.12.x86_64.rpm
             test "$(readlink /usr/bin/genoffice)" = /opt/EliteOffice/resources/cli/genoffice
             dnf install -y "/w/out/octavo-$VERSION.x86_64.rpm"
             ! rpm -q eliteoffice
             test "$(readlink /usr/bin/genoffice)" = /opt/Octavo/resources/cli/genoffice
-            # not run: the command needs Node, which this image lacks
-            test -x "$(readlink -f /usr/bin/genoffice)"'
+            test "$(readlink /usr/bin/octavo)" = /opt/Octavo/resources/cli/octavo
+            # this image has no Node: the command runs on the app itself
+            octavo --version | grep "^octavo "
+            genoffice --version | grep "^octavo "'
 
   publish:
     needs: [version, mac, linux]

@@ -353,7 +353,7 @@ export const strings = {
     intgLegacyCleaned: '已删除 {n} 份旧副本,{k} 份被手动改过的保留未动。',
     intgLegacyFailed: '删除旧副本失败:{msg}',
     intgOtherToggle: '没有列出我的助手',
-    intgOtherDesc: '以下三种方式任选一种即可。装的是同一份 skill，不需要重复操作。',
+    intgOtherDesc: '以下两种方式任选一种即可。装的是同一份 skill，不需要重复操作。',
     intgOtherFolderTitle: '任何能读取 SKILL.md 目录的助手',
     intgOtherFolderDesc: '选择它的 skills 目录，GenOffice 把文件写进去。',
     intgOtherZipTitle: '把文件交给助手',
@@ -945,7 +945,7 @@ export const strings = {
     intgLegacyFailed: 'Could not remove the old copies: {msg}',
     intgOtherToggle: 'My assistant is not listed',
     intgOtherDesc:
-      'Pick any one of these three ways. They all install the same skill, so there is no need to do more than one.',
+      'Pick either of these two ways. Both install the same skill, so there is no need to do more than one.',
     intgOtherFolderTitle: 'Any assistant that reads SKILL.md folders',
     intgOtherFolderDesc: 'Pick its skills folder and GenOffice writes the file there.',
     intgOtherZipTitle: 'Hand the file to the assistant',
@@ -1546,7 +1546,7 @@ export const strings = {
     intgLegacyFailed: 'Không xóa được bản sao cũ: {msg}',
     intgOtherToggle: 'Trợ lý của tôi không có trong danh sách',
     intgOtherDesc:
-      'Chọn bất kỳ cách nào trong ba cách này. Tất cả đều cài đặt cùng một kỹ năng, vì vậy không cần làm nhiều hơn một cách.',
+      'Chọn một trong hai cách này. Cả hai đều cài đặt cùng một kỹ năng, vì vậy không cần làm nhiều hơn một cách.',
     intgOtherFolderTitle: 'Bất kỳ trợ lý nào đọc thư mục SKILL.md',
     intgOtherFolderDesc: 'Chọn thư mục kỹ năng của trợ lý và GenOffice sẽ ghi tệp vào đó.',
     intgOtherZipTitle: 'Giao tệp cho trợ lý',
@@ -2154,7 +2154,7 @@ export const strings = {
     intgLegacyFailed: 'Eski kopyalar kaldırılamadı: {msg}',
     intgOtherToggle: 'Asistanım listede yok',
     intgOtherDesc:
-      'Bu üç yoldan herhangi birini seçin. Hepsi aynı beceriyi yükler, bu yüzden birden fazlasını yapmanıza gerek yok.',
+      'Bu iki yoldan birini seçin. İkisi de aynı beceriyi yükler, bu yüzden ikisini birden yapmanıza gerek yok.',
     intgOtherFolderTitle: 'SKILL.md klasörlerini okuyan herhangi bir asistan',
     intgOtherFolderDesc: 'Beceri klasörünü seçin, GenOffice dosyayı oraya yazsın.',
     intgOtherZipTitle: 'Dosyayı asistana verin',
@@ -2770,7 +2770,7 @@ export const strings = {
     intgLegacyFailed: 'Nem sikerült eltávolítani a régi másolatokat: {msg}',
     intgOtherToggle: 'Az asszisztensem nincs a listán',
     intgOtherDesc:
-      'Válassz e három módszer közül bármelyiket. Mindegyik ugyanazt a képességet telepíti, így egy is elég.',
+      'Válassz e két módszer közül. Mindkettő ugyanazt a képességet telepíti, így egy is elég.',
     intgOtherFolderTitle: 'Bármely asszisztens, amely SKILL.md mappákat olvas',
     intgOtherFolderDesc: 'Válaszd ki a képességmappáját, és a GenOffice oda írja a fájlt.',
     intgOtherZipTitle: 'A fájl átadása az asszisztensnek',
@@ -3392,7 +3392,7 @@ export const strings = {
     intgLegacyFailed: '古いコピーを削除できませんでした: {msg}',
     intgOtherToggle: '使っているアシスタントが一覧にない',
     intgOtherDesc:
-      '次の 3 つの方法からどれか 1 つを選んでください。どれも同じスキルをインストールするので、複数行う必要はありません。',
+      '次の 2 つの方法のどちらかを選んでください。どちらも同じスキルをインストールするので、両方行う必要はありません。',
     intgOtherFolderTitle: 'SKILL.md フォルダーを読むアシスタント全般',
     intgOtherFolderDesc: 'その skills フォルダーを選ぶと、GenOffice がファイルを書き込みます。',
     intgOtherZipTitle: 'ファイルをアシスタントに渡す',
@@ -4000,7 +4000,7 @@ export const strings = {
     intgLegacyFailed: '오래된 사본을 삭제하지 못했습니다: {msg}',
     intgOtherToggle: '내 어시스턴트가 목록에 없음',
     intgOtherDesc:
-      '다음 세 가지 방법 중 하나만 선택하세요. 모두 같은 스킬을 설치하므로 여러 번 할 필요가 없습니다.',
+      '다음 두 가지 방법 중 하나만 선택하세요. 둘 다 같은 스킬을 설치하므로 여러 번 할 필요가 없습니다.',
     intgOtherFolderTitle: 'SKILL.md 폴더를 읽는 모든 어시스턴트',
     intgOtherFolderDesc: '해당 skills 폴더를 선택하면 GenOffice가 파일을 기록합니다.',
     intgOtherZipTitle: '파일을 어시스턴트에게 전달',
@@ -4619,7 +4619,7 @@ export const strings = {
     intgLegacyFailed: 'Impossible de supprimer les anciennes copies : {msg}',
     intgOtherToggle: "Mon assistant n'est pas dans la liste",
     intgOtherDesc:
-      "Choisissez une seule de ces trois méthodes. Elles installent toutes le même skill : inutile d'en faire plusieurs.",
+      "Choisissez l'une de ces deux méthodes. Elles installent le même skill : inutile de faire les deux.",
     intgOtherFolderTitle: 'Tout assistant qui lit des dossiers SKILL.md',
     intgOtherFolderDesc: 'Choisissez son dossier skills et GenOffice y écrit le fichier.',
     intgOtherZipTitle: "Remettre le fichier à l'assistant",
@@ -5247,7 +5247,7 @@ export const strings = {
     intgLegacyFailed: 'Alte Kopien konnten nicht entfernt werden: {msg}',
     intgOtherToggle: 'Mein Assistent ist nicht aufgeführt',
     intgOtherDesc:
-      'Wählen Sie genau einen dieser drei Wege. Alle installieren denselben Skill, mehr als einer ist nicht nötig.',
+      'Wählen Sie einen dieser beiden Wege. Beide installieren denselben Skill, mehr als einer ist nicht nötig.',
     intgOtherFolderTitle: 'Jeder Assistent, der SKILL.md-Ordner liest',
     intgOtherFolderDesc:
       'Wählen Sie seinen Skills-Ordner, und GenOffice schreibt die Datei dorthin.',
@@ -5873,7 +5873,7 @@ export const strings = {
     intgLegacyFailed: 'No se pudieron quitar las copias antiguas: {msg}',
     intgOtherToggle: 'Mi asistente no aparece',
     intgOtherDesc:
-      'Elige solo una de estas tres formas. Todas instalan el mismo skill, así que no hace falta hacer más de una.',
+      'Elige solo una de estas dos formas. Ambas instalan el mismo skill, así que no hace falta hacer más de una.',
     intgOtherFolderTitle: 'Cualquier asistente que lea carpetas SKILL.md',
     intgOtherFolderDesc: 'Elige su carpeta de skills y GenOffice escribe el archivo ahí.',
     intgOtherZipTitle: 'Entrega el archivo al asistente',
@@ -6482,7 +6482,7 @@ export const strings = {
     intgLegacyFailed: 'ลบสำเนาเก่าไม่สำเร็จ: {msg}',
     intgOtherToggle: 'ไม่พบผู้ช่วยของฉันในรายการ',
     intgOtherDesc:
-      'เลือกเพียงวิธีใดวิธีหนึ่งจากสามวิธีนี้ ทุกวิธีติดตั้งสกิลเดียวกัน จึงไม่ต้องทำมากกว่าหนึ่งวิธี',
+      'เลือกเพียงวิธีใดวิธีหนึ่งจากสองวิธีนี้ ทั้งสองวิธีติดตั้งสกิลเดียวกัน จึงไม่ต้องทำมากกว่าหนึ่งวิธี',
     intgOtherFolderTitle: 'ผู้ช่วยใดก็ได้ที่อ่านโฟลเดอร์ SKILL.md',
     intgOtherFolderDesc: 'เลือกโฟลเดอร์ skills ของผู้ช่วย แล้ว GenOffice จะเขียนไฟล์ลงไป',
     intgOtherZipTitle: 'ส่งไฟล์ให้ผู้ช่วย',
@@ -7092,7 +7092,7 @@ export const strings = {
     intgLegacyFailed: 'Gagal menghapus salinan lama: {msg}',
     intgOtherToggle: 'Asisten saya tidak ada di daftar',
     intgOtherDesc:
-      'Pilih salah satu saja dari tiga cara ini. Semuanya memasang skill yang sama, jadi tidak perlu lebih dari satu.',
+      'Pilih salah satu saja dari dua cara ini. Keduanya memasang skill yang sama, jadi tidak perlu lebih dari satu.',
     intgOtherFolderTitle: 'Asisten apa pun yang membaca folder SKILL.md',
     intgOtherFolderDesc: 'Pilih folder skills-nya dan GenOffice menulis file di sana.',
     intgOtherZipTitle: 'Serahkan file ke asisten',
@@ -7705,7 +7705,7 @@ export const strings = {
     intgLegacyFailed: 'Не удалось удалить старые копии: {msg}',
     intgOtherToggle: 'Моего ассистента нет в списке',
     intgOtherDesc:
-      'Выберите только один из трёх способов. Все они устанавливают один и тот же скилл, повторять не нужно.',
+      'Выберите только один из двух способов. Оба устанавливают один и тот же скилл, повторять не нужно.',
     intgOtherFolderTitle: 'Любой ассистент, читающий папки SKILL.md',
     intgOtherFolderDesc: 'Выберите его папку skills, и GenOffice запишет файл туда.',
     intgOtherZipTitle: 'Передать файл ассистенту',
@@ -8318,7 +8318,7 @@ export const strings = {
     intgLegacyFailed: 'تعذّرت إزالة النسخ القديمة: {msg}',
     intgOtherToggle: 'مساعدي غير موجود في القائمة',
     intgOtherDesc:
-      'اختر طريقة واحدة فقط من هذه الطرق الثلاث. جميعها تثبّت المهارة نفسها، فلا حاجة لأكثر من واحدة.',
+      'اختر إحدى هاتين الطريقتين فقط. كلتاهما تثبّت المهارة نفسها، فلا حاجة لأكثر من واحدة.',
     intgOtherFolderTitle: 'أي مساعد يقرأ مجلدات SKILL.md',
     intgOtherFolderDesc: 'اختر مجلد skills الخاص به وسيكتب GenOffice الملف هناك.',
     intgOtherZipTitle: 'سلّم الملف إلى المساعد',
@@ -8925,7 +8925,7 @@ export const strings = {
     intgLegacyFailed: 'Não foi possível remover as cópias antigas: {msg}',
     intgOtherToggle: 'Meu assistente não está na lista',
     intgOtherDesc:
-      'Escolha apenas uma destas três formas. Todas instalam o mesmo skill, então não é preciso fazer mais de uma.',
+      'Escolha apenas uma destas duas formas. Ambas instalam o mesmo skill, então não é preciso fazer mais de uma.',
     intgOtherFolderTitle: 'Qualquer assistente que leia pastas SKILL.md',
     intgOtherFolderDesc: 'Escolha a pasta de skills dele e o GenOffice grava o arquivo lá.',
     intgOtherZipTitle: 'Entregue o arquivo ao assistente',
@@ -9537,7 +9537,7 @@ export const strings = {
     intgLegacyFailed: 'Impossibile rimuovere le copie obsolete: {msg}',
     intgOtherToggle: 'Il mio assistente non è in elenco',
     intgOtherDesc:
-      'Scegli una sola di queste tre strade. Installano tutte lo stesso skill, quindi non serve farne più di una.',
+      'Scegli una sola di queste due strade. Installano entrambe lo stesso skill, quindi non serve farne più di una.',
     intgOtherFolderTitle: 'Qualsiasi assistente che legge cartelle SKILL.md',
     intgOtherFolderDesc: 'Scegli la sua cartella skills e GenOffice vi scrive il file.',
     intgOtherZipTitle: "Consegna il file all'assistente",
@@ -10147,7 +10147,7 @@ export const strings = {
     intgLegacyFailed: 'Nie udało się usunąć starych kopii: {msg}',
     intgOtherToggle: 'Mojego asystenta nie ma na liście',
     intgOtherDesc:
-      'Wybierz tylko jeden z tych trzech sposobów. Wszystkie instalują ten sam skill, więc nie trzeba robić więcej niż jednego.',
+      'Wybierz jeden z tych dwóch sposobów. Oba instalują ten sam skill, więc nie trzeba korzystać z obu.',
     intgOtherFolderTitle: 'Dowolny asystent czytający foldery SKILL.md',
     intgOtherFolderDesc: 'Wybierz jego folder skills, a GenOffice zapisze tam plik.',
     intgOtherZipTitle: 'Przekaż plik asystentowi',
@@ -10687,7 +10687,7 @@ export const strings = {
     intgLegacyFailed: 'Staré kopie se nepodařilo odebrat: {msg}',
     intgOtherToggle: 'Můj asistent v seznamu není',
     intgOtherDesc:
-      'Zvolte pouze jeden z těchto tří způsobů. Všechny instalují stejný skill, takže není třeba dělat více než jeden.',
+      'Zvolte pouze jeden z těchto dvou způsobů. Oba instalují stejný skill, takže není třeba dělat více než jeden.',
     intgOtherFolderTitle: 'Jakýkoli asistent, který čte složky SKILL.md',
     intgOtherFolderDesc: 'Vyberte jeho složku skills a GenOffice tam soubor zapíše.',
     intgOtherZipTitle: 'Předejte soubor asistentovi',
@@ -13751,7 +13751,7 @@ export const strings = {
     intgLegacyCleaned: '已刪除 {n} 份舊副本,{k} 份被手動改過的保留不動。',
     intgLegacyFailed: '刪除舊副本失敗:{msg}',
     intgOtherToggle: '沒有列出我的助理',
-    intgOtherDesc: '以下三種方式任選一種即可。安裝的是同一份 skill，不需要重複操作。',
+    intgOtherDesc: '以下兩種方式任選一種即可。安裝的是同一份 skill，不需要重複操作。',
     intgOtherFolderTitle: '任何能讀取 SKILL.md 資料夾的助理',
     intgOtherFolderDesc: '選擇它的 skills 資料夾，GenOffice 會把檔案寫進去。',
     intgOtherZipTitle: '把檔案交給助理',

@@ -281,7 +281,7 @@ function row(target: AgentTarget | null, detected: boolean, state: SkillInstallS
     agent: target?.id ?? null,
     label: target ? agentDisplayLabel(target) : state.path,
     detected,
-    skills_dir: target?.skillsDir ?? state.path.replace(/[\\/]genoffice[\\/]SKILL\.md$/, ''),
+    skills_dir: target?.skillsDir ?? state.path.replace(/[\\/][^\\/]+[\\/]SKILL\.md$/, ''),
     status: state.status,
     installed_version: state.installedVersion ?? null,
     up_to_date: state.status === 'installed' || state.status === 'newer',

@@ -98,6 +98,12 @@ The macOS updater renames `EliteOffice.app` to `Octavo.app`. At its next start O
 command and the entries in Claude Code, Codex and other assistants at the new path
 (`apps/shell/src/main/old-app-path.ts`).
 
+The command line is `octavo`. Its name before, `genoffice`, ships beside it, so links and assistants set up
+earlier keep working; a new installation only links `octavo`. The skill and the MCP server entry carry the new
+name too: updating the skill, or `octavo mcp install`, replaces the entry Octavo wrote under the old one and
+never touches GenOffice's. The launchers are made from upstream's at build time (`apps/shell/build/octavo-cli.cjs`);
+the names shown come from `packages/i18n/src/command-name.ts`.
+
 Never create a new repository called `eliteoffice` in this account: installed copies look for updates at the
 old address, which GitHub redirects here only while that name is unused.
 
@@ -114,8 +120,9 @@ Octavo keeps nothing in common with an installed GenOffice:
 | Default save folder                                | `~/Documents/GenOffice`                   | `~/Documents/Octavo`                   |
 | Local MCP server port                              | 3093                                      | 3094                                   |
 | Linux package / install folder                     | `genoffice`, `/opt/GenOffice`             | `octavo`, `/opt/Octavo`                |
+| Command, agent skill and MCP server name           | `genoffice`                               | `octavo`                               |
 
-Octavo's `genoffice` command line finds and starts Octavo (not GenOffice) for `open`, `render` and
+Octavo's command line finds and starts Octavo (not GenOffice) for `open`, `render` and
 PDF export, and the agent skill it installs names Octavo's paths. These names come from
 `packages/electron-utils/src/brand.ts` and `@genoffice/i18n`'s `brandName`; both switch off under Vitest and
 the e2e suite (`GENOFFICE_E2E`) so upstream's tests keep their expectations. The Genspark sign-in is not

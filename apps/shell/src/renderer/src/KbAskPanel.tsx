@@ -42,6 +42,7 @@ import { useI18n } from './locale'
 import type { AttachmentAddResult } from '../../shared/home-api'
 import { AskAttachments } from './AskAttachments'
 import { FileBadge } from './file-badge'
+import { withOctavoCommand } from './octavo-cli-skill' // Octavo
 import { artifactFromCall, retryInstruction, settleArtifact, type Artifact } from './ask-artifacts'
 import { appendToolNote, toolNoteDetail, toolNoteKind, type ToolNote } from './ask-tool-notes'
 import sendEnterOn from './assets/send-enter-on.png'
@@ -442,14 +443,16 @@ export function KbAskPanel({
       .aiGskStatus()
       .then((status) => setGskEmail(status.loggedIn ? (status.email ?? '') : null))
       .catch(() => undefined)
-    const cliSkill = createCliSkill({
-      context: () => cliContextRef.current,
-      run: (request) =>
-        window.aiOffice.kbRunCli(activeChatRef.current, {
-          ...request,
-          sources: availableAttachments().map((a) => a.path),
-        }),
-    })
+    const cliSkill = withOctavoCommand(
+      createCliSkill({
+        context: () => cliContextRef.current,
+        run: (request) =>
+          window.aiOffice.kbRunCli(activeChatRef.current, {
+            ...request,
+            sources: availableAttachments().map((a) => a.path),
+          }),
+      }),
+    )
     const filesSkill = createAttachmentsSkill({
       list: availableAttachments,
       read: async (path, offset, maxChars) => {

@@ -5,6 +5,8 @@
  * a space splits); the entry does what genoffice.cmd does instead: the app
  * binary as Node on the bundled CLI. Pure string code: the renderer imports it.
  */
+import { APP_EXE, COMMAND_NAME } from '@genoffice/i18n' // Octavo
+
 export interface McpLaunch {
   command: string
   args: string[]
@@ -37,7 +39,7 @@ export function mcpLaunch(
   const dir = cli.launcherDir
   if (isWindowsPath(dir)) return compact(windowsAppLaunch(dir), opts)
   const onPath = cli.status === 'present' && !cli.pathHint
-  return compact({ command: onPath ? 'genoffice' : `${dir}/genoffice`, args: ['mcp'] }, opts)
+  return compact({ command: onPath ? COMMAND_NAME : `${dir}/${COMMAND_NAME}`, args: ['mcp'] }, opts)
 }
 
 function compact(launch: McpLaunch, opts: { compactSchemas?: boolean }): McpLaunch {
@@ -46,7 +48,7 @@ function compact(launch: McpLaunch, opts: { compactSchemas?: boolean }): McpLaun
 
 function windowsAppLaunch(dir: string): McpLaunch {
   return {
-    command: `${dir}\\..\\..\\GenOffice.exe`,
+    command: `${dir}\\..\\..\\${APP_EXE}`,
     args: [`${dir}\\genoffice.cjs`, 'mcp'],
     env: { ELECTRON_RUN_AS_NODE: '1' },
   }
@@ -75,8 +77,7 @@ export function mcpLaunchFromLauncher(
   const sep = isWindowsPath(launcher) ? '\\' : '/'
   const dir = launcher.slice(0, Math.max(launcher.lastIndexOf('\\'), launcher.lastIndexOf('/')))
   const exists = opts.exists ?? (() => false)
-  if (exists(`${dir}${sep}..${sep}..${sep}GenOffice.exe`))
-    return compact(windowsAppLaunch(dir), opts)
+  if (exists(`${dir}${sep}..${sep}..${sep}${APP_EXE}`)) return compact(windowsAppLaunch(dir), opts)
   const bundle = exists(`${dir}${sep}genoffice.cjs`)
     ? `${dir}${sep}genoffice.cjs`
     : `${dir}${sep}..${sep}dist${sep}genoffice.cjs`

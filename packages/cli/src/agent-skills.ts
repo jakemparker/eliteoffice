@@ -14,6 +14,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import JSZip from 'jszip'
 import { brandSkillText } from '@genoffice/electron-utils/brand' // Octavo
+import { COMMAND_NAME, OLD_COMMAND_NAME } from '@genoffice/i18n' // Octavo
 
 /**
  * Installing the bundled `genoffice` skill into the coding agents found on this
@@ -23,7 +24,7 @@ import { brandSkillText } from '@genoffice/electron-utils/brand' // Octavo
  * unit-testable without touching the real dotfolders.
  */
 
-export const SKILL_NAME = 'genoffice'
+export const SKILL_NAME = COMMAND_NAME
 
 /** app-settings.json key under which every install this machine's GenOffice wrote is remembered */
 export const LEDGER_KEY = 'agentSkillInstalls'
@@ -337,8 +338,39 @@ export function bundledSkillFrom(raw: Uint8Array): BundledSkill {
   return { bytes, text, version: fm?.version ?? '0.0.0', sha256: sha256(bytes) }
 }
 
-export function skillFilePath(skillsDir: string): string {
-  return join(skillsDir, SKILL_NAME, 'SKILL.md')
+export function skillFilePath(skillsDir: string, name = SKILL_NAME): string {
+  return join(skillsDir, name, 'SKILL.md')
+}
+
+/**
+ * Octavo: the copy this app wrote under the old command name, unless it was
+ * edited since. Another program's `genoffice` skill is never in the ledger.
+ */
+function oldSkillCopy(skillsDir: string, ledger: SkillLedger): string | null {
+  if (SKILL_NAME === OLD_COMMAND_NAME) return null
+  const path = skillFilePath(skillsDir, OLD_COMMAND_NAME)
+  try {
+    return ledger[path]?.sha256 === sha256(readFileSync(path, 'utf-8')) ? path : null
+  } catch {
+    return null
+  }
+}
+
+function removeOldSkillCopy(skillsDir: string, ledger: SkillLedger): boolean {
+  const path = oldSkillCopy(skillsDir, ledger)
+  if (!path) return false
+  removeSkillFile(skillsDir, OLD_COMMAND_NAME)
+  delete ledger[path]
+  return true
+}
+
+/** The skill's file, and its folder unless other files are in it */
+function removeSkillFile(skillsDir: string, name: string): void {
+  rmSync(skillFilePath(skillsDir, name), { force: true })
+  const dir = join(skillsDir, name)
+  try {
+    if (readdirSync(dir).length === 0) rmSync(dir, { recursive: true })
+  } catch {}
 }
 
 export function readInstallState(
@@ -348,7 +380,12 @@ export function readInstallState(
 ): SkillInstallState {
   const path = skillFilePath(skillsDir)
   const dir = join(skillsDir, SKILL_NAME)
-  if (!existsSync(dir)) return { status: 'missing', path }
+  if (!existsSync(dir)) {
+    const old = oldSkillCopy(skillsDir, ledger) // Octavo
+    if (old)
+      return { status: 'outdated', path: old, installedVersion: ledger[old]!.version, older: true }
+    return { status: 'missing', path }
+  }
   let text: string
   try {
     text = readFileSync(path, 'utf-8')
@@ -395,18 +432,16 @@ export function installSkill(
     at: new Date().toISOString(),
     channel,
   }
+  removeOldSkillCopy(skillsDir, ledger) // Octavo
   return path
 }
 
 /** Remove only what this app wrote; a folder holding other files keeps them. */
 export function uninstallSkill(skillsDir: string, ledger: SkillLedger): boolean {
+  const oldRemoved = removeOldSkillCopy(skillsDir, ledger) // Octavo
   const path = skillFilePath(skillsDir)
-  if (!ledger[path]) return false
-  rmSync(path, { force: true })
-  const dir = join(skillsDir, SKILL_NAME)
-  try {
-    if (readdirSync(dir).length === 0) rmSync(dir, { recursive: true })
-  } catch {}
+  if (!ledger[path]) return oldRemoved
+  removeSkillFile(skillsDir, SKILL_NAME)
   delete ledger[path]
   return true
 }
@@ -444,7 +479,7 @@ export function findLegacySkillCopies(
   const out: LegacySkillCopy[] = []
   for (const legacy of LEGACY_SKILL_DIRS) {
     const skillsDir = legacy.dir(env, home)
-    const path = skillFilePath(skillsDir)
+    const path = skillFilePath(skillsDir, OLD_COMMAND_NAME) // written before the rename
     const entry = ledger[path]
     if (!entry) continue
     if (!existsSync(path)) {
@@ -477,11 +512,7 @@ export function sweepLegacySkillCopies(
       kept.push(copy)
       continue
     }
-    rmSync(copy.path, { force: true })
-    const dir = join(copy.skillsDir, SKILL_NAME)
-    try {
-      if (readdirSync(dir).length === 0) rmSync(dir, { recursive: true })
-    } catch {}
+    removeSkillFile(copy.skillsDir, OLD_COMMAND_NAME)
     delete ledger[copy.path]
     removed.push(copy)
   }

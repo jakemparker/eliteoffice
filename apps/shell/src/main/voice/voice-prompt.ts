@@ -67,7 +67,7 @@ export function buildSystemPrompt(family: VoiceFamily | null, guide: string, not
     ? FAMILY_NOTES[family]
     : 'No document with edit tools is in front: new_document and ask_assistant work without one, menu commands when a tab is open, and the screen on whatever the GenOffice window shows (a tab, its home page, its settings).'
   return [
-    ...[ROLE, DIVISION, HEARING, SPEAKING, WORKING, PANEL].map(brandName), // Octavo
+    ...[ROLE, DIVISION, HEARING, SPEAKING, WORKING, PANEL].map((part) => brandName(part)), // Octavo
     `## This document\n${brandName(document)}`,
     guide ? `Op reference:\n${guide}` : '',
     // last, where a rule above it does not outweigh them

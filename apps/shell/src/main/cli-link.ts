@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { app } from 'electron'
-import { installCliLink } from '@genoffice/cli/install'
+import { installCliLink, launcherIn } from '@genoffice/cli/install'
 import { writeAppSetting } from './app-settings'
 import { brandHomeDirName } from '@genoffice/electron-utils/brand' // Octavo: own state folder
 
@@ -37,7 +37,7 @@ export function installCliLinkBestEffort(settingsPath: string): void {
     writeLauncherFile(launcherFilePath(process.env), dir)
     if (process.platform === 'win32') return
     const version = app.getVersion()
-    const launcher = join(dir, 'genoffice')
+    const launcher = launcherIn(dir)
     const outcome = installCliLink({ launcher })
     console.log(
       `[genoffice] cli link: ${outcome.status}${outcome.location ? ` (${outcome.location})` : ''}` +

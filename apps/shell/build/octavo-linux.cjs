@@ -8,10 +8,9 @@
  *   productName);
  * - artifacts named octavo_<v>_<arch>.deb / octavo-<v>.<arch>.rpm;
  * - upstream's post-install/remove scripts, generated at build time with their
- *   install folder, AppArmor profile, MIME file and template names pointed at
- *   Octavo. The `genoffice` command-line link is left as upstream's (the
- *   bundled CLI is still called genoffice; the script only creates it when
- *   /usr/bin/genoffice is free).
+ *   install folder, AppArmor profile, MIME file, template and command names
+ *   pointed at Octavo. The command is /usr/bin/octavo; /usr/bin/genoffice, its
+ *   name before, stays only where an earlier version had made it.
  *
  * The scripts are rebuilt from upstream's files on every build, so upstream
  * fixes to them flow in with the weekly merge.
@@ -32,6 +31,10 @@ function octavoLinuxScript(text) {
     .join('/etc/apparmor.d/octavo')
     .split('/usr/share/mime/packages/genoffice.xml')
     .join('/usr/share/mime/packages/octavo.xml')
+    .split('/usr/bin/genoffice')
+    .join('/usr/bin/octavo')
+    .split('resources/cli/genoffice')
+    .join('resources/cli/octavo')
     .split('GenOffice Document.docx')
     .join('Octavo Document.docx')
     .split('GenOffice Spreadsheet.xlsx')
@@ -43,14 +46,14 @@ function octavoLinuxScript(text) {
 /**
  * EliteOffice becoming Octavo. The app that installs the update restarts itself
  * from /opt/EliteOffice, and agents' settings may name the program there, so
- * those paths lead to the new folder. rpm runs this before it removes the old
- * package, whose removal deletes a `genoffice` link that still points at it:
- * the link is taken over here.
+ * those paths lead to the new folder. The `genoffice` command of an earlier
+ * version keeps working: dpkg has removed its link by now, rpm removes it later
+ * if it still points at the old folder.
  */
 function takeOverOldInstall(text) {
   const app = 'app="/opt/Octavo"\n'
-  const ours = '/opt/Octavo/*) ;;'
-  if (!text.includes(app) || !text.includes(ours))
+  const launcher = 'launcher="$app/resources/cli/octavo"\n'
+  if (!text.includes(app) || !text.includes(launcher))
     throw new Error('linux-after-install.sh changed: update takeOverOldInstall')
   return text
     .replace(
@@ -64,7 +67,18 @@ if [ -n "$replaced" ] && [ ! -e /opt/EliteOffice ]; then
 fi
 `,
     )
-    .replace(ours, '/opt/Octavo/*|/opt/EliteOffice/*) ;;')
+    .replace(
+      launcher,
+      `old_command=/usr/bin/genoffice
+case "$(readlink "$old_command" 2>/dev/null)" in
+  /opt/Octavo/*|/opt/EliteOffice/*) old_ours=1 ;;
+  *) old_ours= ;;
+esac
+if [ -n "$old_ours" ] || { [ -n "$replaced" ] && [ ! -e "$old_command" ] && [ ! -L "$old_command" ]; }; then
+  ln -sfn "$app/resources/cli/genoffice" "$old_command" || true
+fi
+${launcher}`,
+    )
 }
 
 /** The links takeOverOldInstall made go with the package */
@@ -78,6 +92,9 @@ function dropOldLinks(text) {
   rm -f /opt/EliteOffice /opt/Octavo/eliteoffice
   rmdir /opt/Octavo 2>/dev/null || true
 fi
+case "$(readlink /usr/bin/genoffice 2>/dev/null)" in
+  /opt/Octavo/*) rm -f /usr/bin/genoffice ;;
+esac
 ${start}`,
   )
 }

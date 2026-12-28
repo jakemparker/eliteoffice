@@ -6,6 +6,7 @@
  */
 import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
+import { COMMAND_WORD, renameCommand } from '@genoffice/i18n'
 import { OLD_HOME_DIR, currentFolder } from './adopt-old-folder'
 
 function brandingOn(): boolean {
@@ -13,7 +14,7 @@ function brandingOn(): boolean {
   return !(process.env.VITEST || process.env.GENOFFICE_E2E)
 }
 
-/** `GenOffice` → `Octavo` (case-sensitive: `genoffice` commands stay) */
+/** `GenOffice` → `Octavo` (the command name has its own swap, in brandMessage) */
 export function brandText<T>(value: T): T {
   if (typeof value !== 'string' || !brandingOn()) return value
   return value.split('GenOffice').join('Octavo') as T
@@ -23,14 +24,18 @@ export function brandText<T>(value: T): T {
 const PATH = String.raw`(?<![\w.)\]}<>-])(?:[A-Za-z]:\\|~?/)(?:[^\n"'\`]*?\.[A-Za-z0-9]{2,5}(?![\w.])|[^\s"'\`]*)`
 
 /**
- * brandText for a sentence that may quote a path: a folder or file called
+ * brandText for a sentence that may name the command line (`genoffice help` →
+ * `octavo help`) or quote a path: a folder or file called
  * GenOffice keeps its name (`~/Documents/GenOffice/My GenOffice notes.docx`).
  */
 export function brandMessage(text: string): string {
   if (!brandingOn()) return text
-  return text.replace(new RegExp(`${PATH}|(?<![\\\\/])GenOffice(?![\\\\/])`, 'g'), (found) =>
-    found === 'GenOffice' ? 'Octavo' : found,
-  )
+  const names = `(?<![\\\\/])GenOffice(?![\\\\/])|${COMMAND_WORD}`
+  return text
+    .replace(new RegExp(`${PATH}|${names}`, 'gm'), (found) =>
+      found === 'GenOffice' ? 'Octavo' : found === 'genoffice' ? 'octavo' : found,
+    )
+    .replace(/\b([Aa]) (?=Octavo\b)/g, '$1n ')
 }
 
 /**
@@ -51,11 +56,15 @@ export function brandExecutableName(): string {
 /**
  * The bundled agent skill's text with Octavo's product name, install
  * paths and state folder, so an agent that follows it drives Octavo's
- * command line and app rather than GenOffice's. The skill and command keep
- * their `genoffice` name.
+ * command line and app rather than GenOffice's.
  */
 export function brandSkillText(text: string): string {
   if (!brandingOn()) return text
   // its MCP server listens on 3094 so it can run beside GenOffice's on 3093
-  return brandText(text).split('.genoffice').join(brandHomeDirName()).split(':3093').join(':3094')
+  return renameCommand(brandText(text.replace(/\b([Aa]) (?=GenOffice)/g, '$1n ')))
+    .replace(/(<dir>[\\/])genoffice\b/g, '$1octavo')
+    .split('.genoffice')
+    .join(brandHomeDirName())
+    .split(':3093')
+    .join(':3094')
 }

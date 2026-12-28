@@ -1,5 +1,6 @@
 import { dirname, join } from 'node:path'
-import { installCliLink } from '../install'
+import { COMMAND_NAME } from '@genoffice/i18n' // Octavo
+import { installCliLink, launcherIn } from '../install'
 import type { CommandDef } from '../registry'
 import { packagedResourcesDir, repoRoot } from '../resources'
 import { CliError, EXIT } from '../result'
@@ -7,8 +8,7 @@ import { CliError, EXIT } from '../result'
 /** The launcher the terminal should run: the one shipped beside this bundle, or the checkout's. */
 export function launcherPath(): string | null {
   const packaged = packagedResourcesDir()
-  if (packaged)
-    return join(packaged, 'cli', process.platform === 'win32' ? 'genoffice.cmd' : 'genoffice')
+  if (packaged) return launcherIn(join(packaged, 'cli'))
   const root = repoRoot()
   return root ? join(root, 'packages', 'cli', 'bin', 'genoffice') : null
 }
@@ -30,8 +30,8 @@ export const installCommand: CommandDef = {
     }
     const onPath = (verb: string) =>
       r.pathHint
-        ? `genoffice is ${verb} linked at ${r.location}, but ${dirname(r.location ?? '')} is not on your PATH; add it with: ${r.pathHint}`
-        : `genoffice is ${verb} on the PATH (${r.location})`
+        ? `${COMMAND_NAME} is ${verb} linked at ${r.location}, but ${dirname(r.location ?? '')} is not on your PATH; add it with: ${r.pathHint}`
+        : `${COMMAND_NAME} is ${verb} on the PATH (${r.location})`
     switch (r.status) {
       case 'linked':
         return { summary: onPath('now'), detail }

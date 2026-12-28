@@ -1,11 +1,14 @@
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { resolve } from 'node:path'
+import { brandMessage } from '@genoffice/electron-utils/brand' // Octavo
+import { COMMAND_NAME, OLD_COMMAND_NAME } from '@genoffice/i18n' // Octavo
 import {
   mcpAgentIds,
   mcpConfigFile,
   mcpSnippet,
   readMcpEntry,
+  readOldMcpEntry,
   removeMcpEntry,
   writeMcpEntry,
   type McpEntryState,
@@ -243,18 +246,25 @@ function list(ctx: CommandContext) {
   const detected = mcpDetected(ctx)
   const agents = mcpAgentIds().map((id) => {
     const t = target(id, undefined, detected, ctx)
-    const state = readMcpEntry(id, t.file, launch)
+    const state = currentEntry(id, t.file, launch)
     return { ...row(t, state), status: state.status }
   })
   const found = agents.filter((a) => a.detected)
   return {
     summary: found.length
-      ? `${found.length} agent(s) detected, ${found.filter((a) => a.registered).length} with genoffice registered: ${found
+      ? `${found.length} agent(s) detected, ${found.filter((a) => a.registered).length} with ${COMMAND_NAME} registered: ${found
           .map((a) => `${a.agent} ${a.status}${a.compactSchemas ? ' (compact)' : ''}`)
           .join(', ')}`
       : 'no coding agent detected on this machine',
     detail: { launcher: bin, launch, agents },
   }
+}
+
+/** Octavo: an entry still under the old command name works, and an install moves it */
+function currentEntry(id: AgentId, file: string, launch: McpLaunch): McpEntryState {
+  const state = readMcpEntry(id, file, launch)
+  if (state.status !== 'absent' || !readOldMcpEntry(id, file, launch)) return state
+  return readMcpEntry(id, file, launch, OLD_COMMAND_NAME)
 }
 
 function target(
@@ -347,6 +357,7 @@ function edit(
   const rows: Array<AgentRow & { status: InstallStatus | UninstallStatus; snippet?: string }> = []
   for (const t of targets) {
     const before = readMcpEntry(t.id, t.file, launch)
+    const old = readOldMcpEntry(t.id, t.file, launch) // Octavo
     let status: InstallStatus | UninstallStatus
     if (!t.detected && !force) status = 'not_detected'
     else if (before.status === 'manual') status = 'manual'
@@ -359,9 +370,13 @@ function edit(
       if (sameForm) status = 'unchanged'
       else {
         writeMcpEntry(t.id, t.file, wanted)
-        status = before.status === 'absent' ? 'installed' : 'updated'
+        status = before.status === 'absent' && !old ? 'installed' : 'updated'
       }
-    } else status = removeMcpEntry(t.id, t.file) ? 'removed' : 'absent'
+      if (old) removeMcpEntry(t.id, t.file, OLD_COMMAND_NAME)
+    } else {
+      const oldRemoved = old && removeMcpEntry(t.id, t.file, OLD_COMMAND_NAME)
+      status = removeMcpEntry(t.id, t.file) || oldRemoved ? 'removed' : 'absent'
+    }
     const after = status === 'manual' ? before : readMcpEntry(t.id, t.file, launch)
     const r = { ...row(t, after), status }
     rows.push(
@@ -424,7 +439,7 @@ function edit(
           ? `${nothing}: ${tail}`
           : `${nothing}: no coding agent detected on this machine`
   return {
-    summary,
+    summary: brandMessage(summary), // Octavo
     ...(warnings.length ? { warnings } : {}),
     detail: { launcher: bin, launch, agents: rows },
   }

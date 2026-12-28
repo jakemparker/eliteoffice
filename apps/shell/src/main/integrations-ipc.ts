@@ -12,12 +12,13 @@ import {
   LEDGER_KEY,
   ledgerFromSettings,
   readInstallState,
+  SKILL_NAME,
   sweepLegacySkillCopies,
   uninstallSkill,
   type BundledSkill,
   type SkillLedger,
 } from '@genoffice/cli/agent-skills'
-import { inspectCliLink } from '@genoffice/cli/install'
+import { inspectCliLink, launcherIn } from '@genoffice/cli/install'
 import { readAppSettings, writeAppSetting } from './app-settings'
 import { isEphemeralInstall } from './cli-link'
 import {
@@ -73,7 +74,7 @@ export function registerIntegrationsIpc(deps: IntegrationsDeps): void {
   ipcMain.handle(INTEGRATIONS_CHANNELS.status, (): IntegrationsStatus => {
     const skill = bundled()
     const l = ledger()
-    const launcher = join(deps.cliDir, process.platform === 'win32' ? 'genoffice.cmd' : 'genoffice')
+    const launcher = launcherIn(deps.cliDir)
     return {
       cli: {
         ...inspectCliLink({ launcher }),
@@ -150,7 +151,7 @@ export function registerIntegrationsIpc(deps: IntegrationsDeps): void {
       const skill = bundled()
       const opts: Electron.SaveDialogOptions = {
         title: String(title ?? ''),
-        defaultPath: join(app.getPath('downloads'), `genoffice-skill-${skill.version}.zip`),
+        defaultPath: join(app.getPath('downloads'), `${SKILL_NAME}-skill-${skill.version}.zip`),
         filters: [{ name: 'ZIP', extensions: ['zip'] }],
       }
       const win = deps.window()

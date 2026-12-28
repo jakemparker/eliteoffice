@@ -1,3 +1,5 @@
+import { BRANDING_ON, OLD_COMMAND_NAME, renameCommand } from './command-name' // Octavo
+
 export type Lang =
   | 'zh'
   | 'en'
@@ -222,30 +224,26 @@ export function createI18n<D extends Record<string, string>>(dicts: LangDicts<D>
     // A shard that predates a key must degrade (en, then zh, then the key)
     // instead of throwing inside format()
     const text = dicts[lang]?.[key] ?? dicts.en[key] ?? dicts.zh[key] ?? String(key)
-    return brandName(format(platformShortcuts(text), params)) // Octavo
+    // Octavo: before the values go in, so a file called GenOffice keeps its name
+    return format(brandName(platformShortcuts(text), lang === 'en'), params)
   }
 }
 
 /** Octavo: the product name shown in place of upstream's in every UI string */
 export const PRODUCT_NAME = 'Octavo'
 const UPSTREAM_NAME = 'GenOffice'
-// Upstream's own tests assert upstream's strings, so the swap is off under
-// Vitest, under the e2e suite (GENOFFICE_E2E, main process) and in renderers
-// loaded from a checkout's apps/<app>/out (e2e and dev runs); the packaged app
-// (renderers from app.asar or resources/modules) always has it on.
-const BRANDING_ON = !(
-  (typeof process !== 'undefined' && (process.env?.VITEST || process.env?.GENOFFICE_E2E)) ||
-  (typeof location !== 'undefined' && /\/apps\/[^/]+\/out\/renderer\//.test(location.pathname))
-)
 
-/** Octavo: upstream's product name replaced by the fork's (case-sensitive: `genoffice` commands stay) */
-export function brandName(text: string): string {
+/** Octavo: upstream's product and command names replaced by the fork's */
+export function brandName(text: string, english = false): string {
   if (!BRANDING_ON) return text
+  // "a GenOffice update" → "an Octavo update"; `a` is another word in other languages
+  if (english) text = text.replace(/\b([Aa]) (?=GenOffice)/g, '$1n ')
   let out = text.includes(UPSTREAM_NAME) ? text.split(UPSTREAM_NAME).join(PRODUCT_NAME) : text
   // the state folder (~/.genoffice/launcher) is Octavo's own ~/.octavo
   if (out.includes('.genoffice')) out = out.split('.genoffice').join('.octavo')
-  return out
+  return out.includes(OLD_COMMAND_NAME) ? renameCommand(out) : out
 }
 
+export * from './command-name' // Octavo
 export * from './font-names'
 export * from './common-ribbon'

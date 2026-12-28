@@ -29,6 +29,7 @@
     "@genoffice/doc2docx": "*",
     "@genoffice/docx-engine": "*",
     "@genoffice/hwp2docx": "*",
+    "@genoffice/i18n": "*",
     "@genoffice/odf2ooxml": "*",
     "@genoffice/pdf2docx": "*",
     "@genoffice/pipelines": "*",

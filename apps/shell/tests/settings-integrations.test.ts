@@ -156,9 +156,9 @@ describe('Settings → Integrations', () => {
     expect(host.textContent).toContain("not on your terminal's PATH")
     expect(host.querySelector('.set-intg-cli code')?.textContent).toContain('sudo ln -sf')
     expect(host.textContent).toContain('skill 2.1.0')
-    // guidance: hero steps, one-of-three note, npx command shown inline
+    // guidance: hero steps, one-of-two note
     expect(host.querySelectorAll('.set-intg-hero-steps li')).toHaveLength(3)
-    expect(host.textContent).toContain('Pick any one of these three ways')
+    expect(host.textContent).toContain('Pick either of these two ways')
     // one "try it" block after both routes: its heading, the three prompt rows
     // (each copyable) and the closing note that names both routes
     expect(host.textContent).toContain('Try it')
@@ -166,7 +166,8 @@ describe('Settings → Integrations', () => {
     expect(examples).toHaveLength(3)
     expect(examples.every((row) => row.querySelector('button'))).toBe(true)
     expect(host.textContent).toContain('through the command line or MCP')
-    expect(host.textContent).toContain('npx skills add genspark-ai/genoffice')
+    // Octavo: that line fetches GenOffice's own skill
+    expect(host.textContent).not.toContain('npx skills add')
     // MCP block: the launcher itself while genoffice is not on the PATH, as a command and as JSON
     const mcp = [...host.querySelectorAll('.set-intg-mcp code')].map((c) => c.textContent)
     expect(mcp[0]).toBe(
