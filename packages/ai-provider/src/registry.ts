@@ -168,7 +168,7 @@ export const AI_PROVIDER_ADAPTERS: Record<AiProviderId, ProviderAdapter> = {
       return { protocol: 'codex-app-server', baseUrl: '' }
     },
   },
-  // EliteOffice: subscription CLIs driven like Codex (see cli-subscriptions/)
+  // Octavo: subscription CLIs driven like Codex (see cli-subscriptions/)
   ...cliSubscriptionAdapters(metaOf),
   anthropic: {
     meta: metaOf('anthropic'),

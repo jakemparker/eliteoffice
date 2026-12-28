@@ -1,6 +1,6 @@
-# EliteOffice
+# Octavo
 
-EliteOffice is a personal fork of [GenOffice](https://github.com/genspark-ai/genoffice) that keeps
+Octavo is a personal fork of [GenOffice](https://github.com/genspark-ai/genoffice) that keeps
 everything upstream ships and adds one thing: running the AI on your own **subscriptions** through the
 official command-line programs you already have signed in, instead of API keys.
 
@@ -33,18 +33,18 @@ git fetch upstream && git merge upstream/main
 ## Releases and auto-update
 
 `.github/workflows/release-mac.yml` runs on every push to `main`. It builds the Apple Silicon app (signed
-with the EliteOffice self-signed certificate) and the x64 Linux AppImage, deb and rpm (installed as
-`eliteoffice` under `/opt/EliteOffice`, see `apps/shell/build/eliteoffice-linux.cjs`), then publishes them
+with the "EliteOffice Self-Signed" certificate) and the x64 Linux AppImage, deb and rpm (installed as
+`octavo` under `/opt/Octavo`, see `apps/shell/build/octavo-linux.cjs`), then publishes them
 as one GitHub Release with `latest-mac.yml` and `latest-linux.yml`. Run it by hand with "publish" off to
 build and check without releasing. Installed copies use GenOffice's own updater pointed at
-`https://github.com/jakemparker/eliteoffice/releases/latest/download`: on launch and every 4 hours they
+`https://github.com/jakemparker/octavo/releases/latest/download`: on launch and every 4 hours they
 check for a newer version, show the "A new version is available" card, download it and restart into it.
 
 Versions are GenOffice's `X.Y.Z` turned into `X.Y.(Z*10000 + run number)`, so every release is newer than
 the last.
 
 Signing uses a self-signed certificate (no Apple Developer ID). The build skips electron-builder's own
-signing and `apps/shell/build/eliteoffice-self-sign.cjs` signs the app before the dmg and zip are made.
+signing and `apps/shell/build/octavo-self-sign.cjs` signs the app before the dmg and zip are made.
 macOS only lets an update replace the app when it is signed with the **same** certificate, so keep the
 certificate: losing it means every installed copy has to be reinstalled by hand once.
 
@@ -56,7 +56,7 @@ Repository secrets:
 | `ELITEOFFICE_SIGN_P12_PASSWORD` | the `.p12` password                  |
 | `SYNC_TOKEN`                    | see "Staying in step with GenOffice" |
 
-First install on a Mac: open the dmg, drag EliteOffice to Applications, then right-click it and choose
+First install on a Mac: open the dmg, drag Octavo to Applications, then right-click it and choose
 Open (macOS may instead ask you to allow it under System Settings → Privacy & Security). Updates after
 that install themselves.
 
@@ -67,24 +67,42 @@ npm ci
 CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:mac
 ```
 
-A local build is unsigned and has no update feed unless `ELITEOFFICE_SIGN_IDENTITY`,
-`ELITEOFFICE_SIGN_KEYCHAIN` and `GENOFFICE_UPDATE_URL` are set as in the release workflow.
+A local build is unsigned and has no update feed unless `OCTAVO_SIGN_IDENTITY`,
+`OCTAVO_SIGN_KEYCHAIN` and `GENOFFICE_UPDATE_URL` are set as in the release workflow.
+
+## The old name
+
+Octavo was called EliteOffice until December 2026. These keep the old name on purpose: installed copies
+only accept an update that has the same app ID and certificate.
+
+- app ID `com.jakemparker.eliteoffice` (`apps/shell/electron-builder.cjs`)
+- the certificate "EliteOffice Self-Signed" and the two `ELITEOFFICE_SIGN_…` repository secrets
+- an app that updated itself stays `/Applications/EliteOffice.app` until it is installed from a dmg again
+
+At its first start Octavo moves the settings folders to the new name and leaves links at the old paths
+(`packages/electron-utils/src/adopt-old-folder.ts`). `~/Documents/EliteOffice` is never moved: it stays the
+default save folder where it exists. The Linux packages replace the `eliteoffice` package.
+
+Never create a new repository called `eliteoffice` in this account: installed copies look for updates at the
+old address, which GitHub redirects here only while that name is unused.
+
+`npm run check:product-name` (also in CI) looks for text that would show either old name in the app.
 
 ## Running beside GenOffice
 
-EliteOffice keeps nothing in common with an installed GenOffice:
+Octavo keeps nothing in common with an installed GenOffice:
 
-| What                                               | GenOffice                                 | EliteOffice                                 |
-| -------------------------------------------------- | ----------------------------------------- | ------------------------------------------- |
-| App settings and open-documents registry           | `~/Library/Application Support/GenOffice` | `~/Library/Application Support/EliteOffice` |
-| Command-line launcher, audit log, Genspark sign-in | `~/.genoffice`                            | `~/.eliteoffice`                            |
-| Default save folder                                | `~/Documents/GenOffice`                   | `~/Documents/EliteOffice`                   |
-| Local MCP server port                              | 3093                                      | 3094                                        |
-| Linux package / install folder                     | `genoffice`, `/opt/GenOffice`             | `eliteoffice`, `/opt/EliteOffice`           |
+| What                                               | GenOffice                                 | Octavo                                 |
+| -------------------------------------------------- | ----------------------------------------- | -------------------------------------- |
+| App settings and open-documents registry           | `~/Library/Application Support/GenOffice` | `~/Library/Application Support/Octavo` |
+| Command-line launcher, audit log, Genspark sign-in | `~/.genoffice`                            | `~/.octavo`                            |
+| Default save folder                                | `~/Documents/GenOffice`                   | `~/Documents/Octavo`                   |
+| Local MCP server port                              | 3093                                      | 3094                                   |
+| Linux package / install folder                     | `genoffice`, `/opt/GenOffice`             | `octavo`, `/opt/Octavo`                |
 
-EliteOffice's `genoffice` command line finds and starts EliteOffice (not GenOffice) for `open`, `render` and
-PDF export, and the agent skill it installs names EliteOffice's paths. These names come from
+Octavo's `genoffice` command line finds and starts Octavo (not GenOffice) for `open`, `render` and
+PDF export, and the agent skill it installs names Octavo's paths. These names come from
 `packages/electron-utils/src/brand.ts` and `@genoffice/i18n`'s `brandName`; both switch off under Vitest and
 the e2e suite (`GENOFFICE_E2E`) so upstream's tests keep their expectations. The Genspark sign-in is not
 copied from `~/.genoffice` (two apps holding one session could log each other out); sign in to Genspark in
-EliteOffice once if you use it.
+Octavo once if you use it.

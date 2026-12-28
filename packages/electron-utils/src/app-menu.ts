@@ -3,7 +3,7 @@
 /// conventions (Zoom, Ctrl+M minimize, Bring All to Front).
 import type { MenuItemConstructorOptions, WebContents } from 'electron'
 import { baseLang, contextMenuLabels, type ContextMenuLabels } from './context-menu'
-import { brandText } from './brand' // EliteOffice
+import { brandText } from './brand' // Octavo
 
 export interface AppMenuLabels extends ContextMenuLabels {
   window: string
@@ -569,7 +569,7 @@ const LABELS: Record<string, Labels> = {
 
 export function appMenuLabels(lang: string): AppMenuLabels {
   const labels = { ...contextMenuLabels(lang), ...(LABELS[lang] ?? LABELS[baseLang(lang)] ?? EN) }
-  // EliteOffice: the fork's product name in every menu label
+  // Octavo: the fork's product name in every menu label
   return Object.fromEntries(
     Object.entries(labels).map(([key, value]) => [key, brandText(value)]),
   ) as unknown as AppMenuLabels

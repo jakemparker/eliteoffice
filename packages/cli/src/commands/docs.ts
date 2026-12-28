@@ -1,4 +1,5 @@
 import { basename, dirname } from 'node:path'
+import { brandText } from '@genoffice/electron-utils/brand' // Octavo
 import { DEFAULT_COMPARE_AUTHOR } from '@genoffice/docx-engine'
 import { flagBool, flagString } from '../args'
 import {
@@ -395,7 +396,7 @@ async function compare(
   const granularity = parseGranularity(flagString(args, 'granularity'))
   const ignore = parseIgnore(flagString(args, 'ignore'))
   const date = parseDate(flagString(args, 'date'))
-  const author = flagString(args, 'author')?.trim() || DEFAULT_COMPARE_AUTHOR
+  const author = flagString(args, 'author')?.trim() || brandText(DEFAULT_COMPARE_AUTHOR)
   const output = resolveOutput(flagString(args, 'out'), ctx, {
     force: flagBool(args, 'force'),
     fresh: true,

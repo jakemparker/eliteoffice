@@ -14,7 +14,7 @@ import {
 import { randomUUID } from 'node:crypto'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import {
   BrowserWindow,
   Menu,
@@ -120,6 +120,11 @@ import {
   writePdfDefaultZoom,
   tileWindows,
 } from '@genoffice/electron-utils'
+import {
+  OLD_HOME_DIR,
+  OLD_PRODUCT_NAME,
+  adoptOldFolder,
+} from '@genoffice/electron-utils/adopt-old-folder' // Octavo
 import { createMainProcessProxyDispatcher } from '@genoffice/electron-utils/main-proxy'
 import {
   readAppSettings,
@@ -579,6 +584,17 @@ if (headlessArgv.kind !== 'none') {
   app.dock?.hide()
 }
 
+// Octavo: a copy that updated from EliteOffice brings its settings along. Only for
+// the standard profile: a run with a folder of its own (--user-data-dir) moves nothing.
+if (app.isPackaged) {
+  const appData = app.getPath('appData')
+  const profile = join(appData, 'Octavo')
+  if (app.getPath('userData') === profile) {
+    app.setPath('userData', adoptOldFolder(join(appData, OLD_PRODUCT_NAME), profile))
+    adoptOldFolder(join(homedir(), OLD_HOME_DIR), join(homedir(), '.octavo'))
+  }
+}
+
 // The product rename from "AI Office" to GenOffice changed the userData path; migrate old user data once
 if (app.isPackaged) {
   const oldDir = join(app.getPath('appData'), 'AI Office')
@@ -981,7 +997,7 @@ async function fetchGithubStars(): Promise<number | null> {
   if (cachedGithubStars !== null) return cachedGithubStars
   try {
     const response = await fetch(
-      'https://api.github.com/repos/jakemparker/eliteoffice', // EliteOffice
+      'https://api.github.com/repos/jakemparker/octavo', // Octavo
       {
         headers: { Accept: 'application/vnd.github+json' },
         signal: AbortSignal.timeout(5000),
@@ -4807,7 +4823,7 @@ function createShellWindow(): void {
     ...(restored ? { x: restored.x, y: restored.y } : {}),
     minWidth: SHELL_WINDOW_MIN_WIDTH,
     minHeight: SHELL_WINDOW_MIN_HEIGHT,
-    title: 'EliteOffice',
+    title: 'Octavo',
     // Paint the theme's surface before the renderer's first frame so the window
     // does not flash white in dark mode. nativeTheme.themeSource is already set
     // from the saved theme in app.whenReady, before this window is created.

@@ -1,4 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { brandMessage } from '@genoffice/electron-utils/brand' // Octavo
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import type { BatchCounts } from '../batch'
@@ -102,7 +103,7 @@ export async function createMcpServer(
   const typed = opts.compactSchemas ? undefined : await (typedSchemas ??= loadTypedSchemas())
   const server = new McpServer(
     { name: 'genoffice', version: VERSION },
-    { instructions: remote ? remoteInstructions(ctx.baseUrl ?? '') : INSTRUCTIONS },
+    { instructions: brandMessage(remote ? remoteInstructions(ctx.baseUrl ?? '') : INSTRUCTIONS) }, // Octavo
   )
 
   for (const tool of resolveTools(registry)) {
@@ -111,7 +112,7 @@ export async function createMcpServer(
     server.registerTool(
       tool.name,
       {
-        description: tool.description,
+        description: brandMessage(tool.description), // Octavo
         inputSchema: toolShape(tool, ctx.mode, typed),
         annotations: {
           readOnlyHint: tool.readOnly === true,
@@ -130,7 +131,7 @@ export async function createMcpServer(
     server.registerTool(
       tool.name,
       {
-        description: tool.description,
+        description: brandMessage(tool.description), // Octavo
         inputSchema: tool.shape,
         annotations: {
           readOnlyHint: tool.readOnly === true,

@@ -5,6 +5,7 @@ import type { Transaction } from '@tiptap/pm/state'
 import { TABLE_TRAILING_SKIP } from '../editor/extensions'
 import { TRACK_IGNORE } from '../editor/revisions'
 import { blockRangePositions, HTML_RULES, parseHtmlFragment, type NumIds } from './protocol'
+import { brandName } from '@genoffice/i18n' // Octavo
 
 /**
  * Long-form writing runs as its own tool-less request whose reply body IS the
@@ -44,7 +45,9 @@ export interface AiDocWriter {
 }
 
 const WRITER_SYSTEM = [
-  'You are the document writer of GenOffice Docs, a Word-style editor. You receive a plan (title, sections, key points, tone, length) and reference material, and you write the complete content.',
+  brandName(
+    'You are the document writer of GenOffice Docs, a Word-style editor. You receive a plan (title, sections, key points, tone, length) and reference material, and you write the complete content.',
+  ),
   '',
   '## Writing rules',
   '- Write the requested content in full: every section in the plan, real prose, no placeholders, no "[to be added]" notes.',

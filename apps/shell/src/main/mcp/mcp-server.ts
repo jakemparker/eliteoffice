@@ -5,6 +5,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { SSEServerTransport } from '@modelcontextprotocol/sdk/server/sse.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import type { ZodRawShape } from 'zod'
+import { brandMessage, brandText } from '@genoffice/electron-utils/brand' // Octavo
 
 /**
  * Local MCP server for GenOffice.
@@ -46,7 +47,7 @@ export interface McpServerOptions {
   listenRetryDelayMs?: number
 }
 
-// EliteOffice: 3094, so it can run beside GenOffice's server on 3093 (3093 under Vitest)
+// Octavo: 3094, so it can run beside GenOffice's server on 3093 (3093 under Vitest)
 export const DEFAULT_MCP_PORT = process.env.VITEST || process.env.GENOFFICE_E2E ? 3093 : 3094
 const LISTEN_RETRY_DELAY_MS = 1500
 const MAX_BODY_BYTES = 32 * 1024 * 1024
@@ -97,7 +98,7 @@ export class McpServerService {
   // ── tool registration ─────────────────────────────────────────────────────
 
   private createSessionServer(): McpServer {
-    const server = new McpServer({ name: 'GenOffice', version: this.version })
+    const server = new McpServer({ name: brandText('GenOffice'), version: this.version })
     // a factory gives each connected client its own tool instances (session
     // state lives in their closures); otherwise the fixed set is shared
     const tools = this.toolsFactory ? this.toolsFactory() : this.tools
@@ -105,7 +106,7 @@ export class McpServerService {
       server.registerTool(
         tool.name,
         {
-          description: tool.description,
+          description: brandMessage(tool.description), // Octavo
           ...(tool.inputSchema ? { inputSchema: tool.inputSchema } : {}),
         },
         (async (args: Record<string, unknown>) => {
@@ -115,7 +116,7 @@ export class McpServerService {
             this.logger(`[mcp] tool ${tool.name} ok (${Date.now() - started}ms)`)
             return { content: [{ type: 'text' as const, text: stringifyResult(result) }] }
           } catch (error) {
-            const message = error instanceof Error ? error.message : String(error)
+            const message = brandMessage(error instanceof Error ? error.message : String(error)) // Octavo
             this.logger(`[mcp] tool ${tool.name} error (${Date.now() - started}ms): ${message}`)
             return { content: [{ type: 'text' as const, text: message }], isError: true }
           }
@@ -147,7 +148,7 @@ export class McpServerService {
     if (url.pathname === '/health' && req.method === 'GET') {
       return this.json(res, 200, {
         status: 'ok',
-        server: 'GenOffice',
+        server: brandText('GenOffice'),
         transport: 'StreamableHTTP + SSE',
         port: this.port,
       })

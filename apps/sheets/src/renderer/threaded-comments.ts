@@ -9,6 +9,7 @@ import { personIdFor } from '@genoffice/xlsx-gateway/gateway/xlsx-threaded-comme
 
 import type { WorkbookFile } from '../shared/desktop-api'
 import { whenUndone, type StructuralJournalOp } from './edit-journal'
+import { brandName } from '@genoffice/i18n' // Octavo
 
 export interface ThreadReply {
   readonly id: string
@@ -30,7 +31,7 @@ export interface CellThread {
   readonly replies: readonly ThreadReply[]
 }
 
-export const FALLBACK_AUTHOR = 'GenOffice User'
+export const FALLBACK_AUTHOR = brandName('GenOffice User')
 
 export interface CellRange {
   readonly startRow: number

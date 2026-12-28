@@ -14,9 +14,9 @@ export interface AiModelPickerGroup {
   readonly endpoint?: string | undefined
   readonly label: string
   readonly models: readonly string[]
-  /** EliteOffice: display names keyed by model id (a CLI's own names) */
+  /** Octavo: display names keyed by model id (a CLI's own names) */
   readonly labels?: Readonly<Record<string, string>> | undefined
-  /** EliteOffice: the program is installed but signed out; shown, not pickable */
+  /** Octavo: the program is installed but signed out; shown, not pickable */
   readonly signedOut?: boolean | undefined
 }
 
@@ -61,7 +61,7 @@ export function aiModelPickerGroups(input: AiSettings, gskLoggedIn: boolean): Ai
     }
     const config = settings.providers?.[meta.id]
     const stored = config?.model?.trim() ?? ''
-    // EliteOffice: a subscription CLI or Codex lists what the program itself
+    // Octavo: a subscription CLI or Codex lists what the program itself
     // reported (main asks each one in the background), so every signed-in
     // program shows up with all of its models, configured or not
     const catalog = meta.needsCliPath ? settings.cliCatalogs?.[meta.id] : undefined
@@ -99,7 +99,7 @@ export function aiModelPickerSelection(input: AiSettings): AiModelPickerSelectio
   const model =
     settings.providers?.[provider]?.model?.trim() ||
     meta?.defaultModel ||
-    // EliteOffice: a CLI with no model chosen runs its own default
+    // Octavo: a CLI with no model chosen runs its own default
     settings.cliCatalogs?.[provider]?.defaultModel ||
     ''
   if (provider === 'custom' && settings.customEndpoint) {

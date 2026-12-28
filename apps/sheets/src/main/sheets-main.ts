@@ -116,7 +116,7 @@ import {
   type LegacyAiSettings,
 } from '@genoffice/ai-provider'
 import { shutdownCodexAppServers } from '@genoffice/ai-provider/codex-app-server'
-import { providerUsesCliLogin } from '@genoffice/ai-provider' // EliteOffice: subscription CLIs
+import { providerUsesCliLogin } from '@genoffice/ai-provider' // Octavo: subscription CLIs
 import { decodeCsvBuffer } from '@genoffice/xlsx-gateway/gateway/csv-import'
 import type { CsvImportProgress } from '@genoffice/xlsx-gateway/gateway/csv-import'
 import { delimitedImportLimit } from './csv-import-limit'

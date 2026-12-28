@@ -134,7 +134,7 @@ describe('antigravity launch', () => {
         models: { currentModelId: 'b', availableModels: [{ modelId: 'a' }, { modelId: 'b' }] },
       }),
     ).toEqual({ models: ['a', 'b'], defaultModel: 'b' })
-    // EliteOffice: the thinking-level variants follow the config option's models
+    // Octavo: the thinking-level variants follow the config option's models
     expect(
       parseAntigravityModels({
         configOptions: [

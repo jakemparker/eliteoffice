@@ -543,7 +543,7 @@ export interface HomeApi {
   getAiProviders(): AiCatalogEntry[]
   /** live Codex model catalog discovered through the current or overridden app-server */
   getCodexModels(cliPath?: string): Promise<CodexModelCatalog>
-  /** EliteOffice: live model list of a subscription CLI (Claude Code, Antigravity, Grok Build); rejects with the login/install step when it cannot answer */
+  /** Octavo: live model list of a subscription CLI (Claude Code, Antigravity, Grok Build); rejects with the login/install step when it cannot answer */
   getCliModels(provider: string, cliPath?: string): Promise<CodexModelCatalog>
   /** live model list advertised by a user-hosted endpoint, probed on the route its declared protocol speaks; empty when it cannot answer */
   getCustomModels(
@@ -572,7 +572,7 @@ export interface HomeApi {
 export interface AiCatalogEntry extends AiProviderMeta {
   /** default endpoint for fixed-endpoint providers ('' = model-dependent or user-supplied) */
   defaultBaseUrl: string
-  /** EliteOffice: display names a CLI gave its models (live lists only) */
+  /** Octavo: display names a CLI gave its models (live lists only) */
   labels?: Record<string, string> | undefined
 }
 

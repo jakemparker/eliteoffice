@@ -147,7 +147,7 @@
   background: var(--accent-soft);
 }
 
-/* EliteOffice: a signed-out program's note row */
+/* Octavo: a signed-out program's note row */
 .ai-model-item.ai-model-item-disabled {
   color: var(--text-secondary);
   font-style: italic;

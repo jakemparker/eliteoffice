@@ -55,11 +55,12 @@ import { appendDocumentUpdate, appendPageContentUpdate } from './incremental-sav
 import { extractEditablePages, extractPages } from './page-extract'
 import { PdfFileReader, UnsupportedPdfStructure } from './pdf-file-reader'
 import { mayCarrySignature } from './pdf-signatures'
+import { brandText } from '@genoffice/electron-utils/brand' // Octavo
 
 const num = (v: number) => Math.round(v * 100) / 100
 const STATIC_FORM_FILLS_KEY = PDFName.of('GenOfficeStaticFormFills')
 /** /T of a new annotation when the request names no author */
-const DEFAULT_ANNOT_AUTHOR = 'GenOffice'
+const DEFAULT_ANNOT_AUTHOR = brandText('GenOffice')
 
 const rectsIntersect = (a: readonly number[], b: readonly number[]): boolean =>
   Math.min(a[0]!, a[2]!) < Math.max(b[0]!, b[2]!) &&

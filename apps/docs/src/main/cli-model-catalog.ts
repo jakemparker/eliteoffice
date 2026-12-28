@@ -1,5 +1,5 @@
 /**
- * EliteOffice: the models every subscription CLI (Claude Code, Antigravity,
+ * Octavo: the models every subscription CLI (Claude Code, Antigravity,
  * Grok Build) and Codex can run, asked in the background and remembered, so
  * the model picker in every app can list them all at once.
  *

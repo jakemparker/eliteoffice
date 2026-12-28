@@ -1,6 +1,6 @@
 name: Sync upstream GenOffice
 
-# EliteOffice fork only. Once a week (and on demand) merge the latest
+# Octavo fork only. Once a week (and on demand) merge the latest
 # genspark-ai/genoffice main into a sync branch and open a PR against main, so
 # every upstream feature lands here with the subscription sign-in additions kept.
 #
@@ -44,8 +44,8 @@ jobs:
         id: merge
         run: |
           set -euo pipefail
-          git config user.name "eliteoffice-sync[bot]"
-          git config user.email "eliteoffice-sync@users.noreply.github.com"
+          git config user.name "octavo-sync[bot]"
+          git config user.email "octavo-sync@users.noreply.github.com"
           git remote add upstream https://github.com/genspark-ai/genoffice.git
           git fetch --no-tags upstream main
 
@@ -76,7 +76,7 @@ jobs:
           fi
 
           git switch -c "$BRANCH"
-          if git merge --no-edit -m "Merge upstream genoffice ${UP_SHA:0:9} into EliteOffice" "$UP_SHA"; then
+          if git merge --no-edit -m "Merge upstream genoffice ${UP_SHA:0:9} into Octavo" "$UP_SHA"; then
             echo "result=merged" >> "$GITHUB_OUTPUT"
           else
             git diff --name-only --diff-filter=U > /tmp/conflicts.txt
@@ -94,13 +94,13 @@ jobs:
             echo "::error::Push refused. If upstream changed .github/workflows files, add the SYNC_TOKEN secret (see the top of this file)."
             exit 1
           fi
-          CI_NOTE="Check the CI checks on this PR, then merge to keep EliteOffice current."
+          CI_NOTE="Check the CI checks on this PR, then merge to keep Octavo current."
           if [ "$USING_PAT" != "true" ]; then
             CI_NOTE="CI was started separately and is not attached to this PR: check the latest CI run for this branch in the Actions tab, then merge."
           fi
           if ! URL=$(gh pr create --base main --head "$BRANCH" \
             --title "Sync upstream GenOffice (${UP:0:9})" \
-            --body "Merges ${{ steps.merge.outputs.behind }} new upstream commits from genspark-ai/genoffice@${UP} into EliteOffice. The merge applied cleanly. $CI_NOTE"); then
+            --body "Merges ${{ steps.merge.outputs.behind }} new upstream commits from genspark-ai/genoffice@${UP} into Octavo. The merge applied cleanly. $CI_NOTE"); then
             echo "::error::$BRANCH was pushed but its PR could not be opened. Give the SYNC_TOKEN token \"Pull requests: Read and write\" on this repo, then re-run this job."
             exit 1
           fi
@@ -115,7 +115,7 @@ jobs:
           set -euo pipefail
           UP='${{ steps.merge.outputs.upsha }}'
           {
-            echo "Upstream genspark-ai/genoffice@${UP} does not merge cleanly into EliteOffice main."
+            echo "Upstream genspark-ai/genoffice@${UP} does not merge cleanly into Octavo main."
             echo
             echo "Conflicting files:"
             sed 's/^/- `/; s/$/`/' /tmp/conflicts.txt

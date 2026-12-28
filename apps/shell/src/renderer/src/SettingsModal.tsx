@@ -435,7 +435,7 @@ function AiModelPane({ t }: { t: TFunc }) {
   const [testResult, setTestResult] = useState<{ ok: boolean; error?: string } | null>(null)
   /** free-typed value of the output-cap field; committed (and clamped) on blur */
   const [maxTokensDraft, setMaxTokensDraft] = useState<string | null>(null)
-  /** EliteOffice: text in the "type a model id" box while it has focus */
+  /** Octavo: text in the "type a model id" box while it has focus */
   const [typedModelDraft, setTypedModelDraft] = useState<string | null>(null)
 
   const refreshCodexModels = useCallback(async (cliPath = '', selectedModel = '') => {
@@ -453,7 +453,7 @@ function AiModelPane({ t }: { t: TFunc }) {
     )
   }, [])
 
-  // EliteOffice: the same live list for the subscription CLIs; a failure keeps
+  // Octavo: the same live list for the subscription CLIs; a failure keeps
   // the CLI's own message (missing, signed out) to show under the path field
   const [cliModelsError, setCliModelsError] = useState<string | null>(null)
   const cliModelsSeqRef = useRef(0)
@@ -518,7 +518,7 @@ function AiModelPane({ t }: { t: TFunc }) {
     }
   }, [refreshCodexModels])
 
-  // EliteOffice: list a subscription CLI's models when it is (or becomes) the selected provider
+  // Octavo: list a subscription CLI's models when it is (or becomes) the selected provider
   const settingsRef = useRef(settings)
   settingsRef.current = settings
   const selectedProvider = settings?.provider
@@ -632,7 +632,7 @@ function AiModelPane({ t }: { t: TFunc }) {
     cliPath: undefined,
   }
   const isGenspark = provider === 'genspark'
-  // EliteOffice: every CLI-login provider (Codex and the subscription CLIs) takes the Codex layout
+  // Octavo: every CLI-login provider (Codex and the subscription CLIs) takes the Codex layout
   const isCodex = provider === 'codex' || Boolean(meta?.needsCliPath)
   const cliCopy = cliSubscriptionCopy(provider)
 
@@ -920,7 +920,7 @@ function AiModelPane({ t }: { t: TFunc }) {
             ariaLabel={t('setAiModelId')}
             options={meta.models.map((m) => ({
               value: m,
-              // EliteOffice: a CLI's own name for the model, with the id it runs as
+              // Octavo: a CLI's own name for the model, with the id it runs as
               label: meta.labels?.[m] ? `${meta.labels[m]} · ${m}` : m,
             }))}
             onPick={(m) => updateConfig({ model: m })}
@@ -939,7 +939,7 @@ function AiModelPane({ t }: { t: TFunc }) {
         )}
       </div>
       {isCodex && meta && meta.models.length > 0 ? (
-        // EliteOffice: pin an exact model the program did not list, e.g. an older version
+        // Octavo: pin an exact model the program did not list, e.g. an older version
         <div className="set-field">
           <div className="set-field-text">
             <div className="set-field-stack">
@@ -2896,8 +2896,8 @@ export function SettingsModal({
                   label={t('setGithub')}
                   value={
                     githubStars === null
-                      ? 'github.com/jakemparker/eliteoffice' // EliteOffice
-                      : `github.com/jakemparker/eliteoffice · ★ ${formatStars(githubStars)}`
+                      ? 'github.com/jakemparker/octavo' // Octavo
+                      : `github.com/jakemparker/octavo · ★ ${formatStars(githubStars)}`
                   }
                   action={
                     <button

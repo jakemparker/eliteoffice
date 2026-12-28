@@ -13,7 +13,7 @@
  * credential reference resolved from the environment.
  */
 import type { AiProviderConfig, AiProviderId } from '@genoffice/ai-provider'
-import { providerUsesCliLogin } from '@genoffice/ai-provider' // EliteOffice: subscription CLIs
+import { providerUsesCliLogin } from '@genoffice/ai-provider' // Octavo: subscription CLIs
 import {
   activeProvider,
   defaultAiSettings,

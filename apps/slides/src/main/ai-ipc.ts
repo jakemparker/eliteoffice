@@ -42,7 +42,7 @@ import {
   type LegacyAiSettings,
 } from '@genoffice/ai-provider'
 import { shutdownCodexAppServers } from '@genoffice/ai-provider/codex-app-server'
-import { providerUsesCliLogin } from '@genoffice/ai-provider' // EliteOffice: subscription CLIs
+import { providerUsesCliLogin } from '@genoffice/ai-provider' // Octavo: subscription CLIs
 import { startAiTrace } from '@genoffice/ai-provider/trace'
 import {
   abortOnDestroyed,
@@ -79,6 +79,7 @@ import {
   scheduleHistoryNotify,
   sessions,
 } from './session-state'
+import { brandText } from '@genoffice/electron-utils/brand' // Octavo
 
 // ---- AI settings + streaming proxy (the main process does the networking to avoid renderer CORS; implementation shared via @genoffice/ai-provider) ----
 
@@ -137,7 +138,7 @@ export function registerAiIpc(): void {
   app.once('before-quit', shutdownCodexAppServers)
   // Node fetch (undici) direct connections get reset under VPN/tun setups; retry over Chromium's stack
   setRescueFetch((url, init) => net.fetch(url, init))
-  setAiUserAgent(`GenOffice/${app.getVersion()}`)
+  setAiUserAgent(brandText(`GenOffice/${app.getVersion()}`))
 
   ipcMain.handle('ai:get-settings', (): AiSettings => {
     const stored = readJson<Partial<AiSettings> & LegacyAiSettings>(AI_SETTINGS_PATH(), {})

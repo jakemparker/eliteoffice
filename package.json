@@ -31,6 +31,7 @@
     "check:word-truths": "node tools/truths-coverage.mjs --check",
     "check:english-comments": "node tools/check-english-comments.mjs",
     "check:skill-version": "node tools/check-skill-version.mjs",
+    "check:product-name": "node tools/check-product-name.mjs",
     "check:help-langs": "node tools/check-help-langs.mjs",
     "lint": "eslint .",
     "fixtures": "npm run fixtures -w @genoffice/docx-engine",

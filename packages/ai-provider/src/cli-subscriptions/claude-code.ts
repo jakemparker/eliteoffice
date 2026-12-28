@@ -51,7 +51,7 @@ import { createCliTempDir, removeCliTempDir } from './temp-dirs'
 
 const PROVIDER = 'claude-code' as const
 const BUDGET_LABEL = 'claude-code-cli'
-const TEMP_PREFIX = 'eliteoffice-claude-code-'
+const TEMP_PREFIX = 'octavo-claude-code-'
 const INITIALIZE_REQUEST_ID = 'initialize'
 /** How long a CLI may take to leave after its stdin was closed, before its process tree is ended */
 const EXIT_GRACE_MS = 5_000

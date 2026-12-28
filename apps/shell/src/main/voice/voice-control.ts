@@ -29,7 +29,7 @@ import {
   activeProvider,
   defaultAiSettings,
   GENSPARK_LLM_BASE_URLS,
-  providerUsesCliLogin, // EliteOffice: subscription CLIs
+  providerUsesCliLogin, // Octavo: subscription CLIs
   resolveAiSettings,
 } from '@genoffice/ai-provider'
 import { gskApiKey } from '@genoffice/ai-search'
@@ -2232,7 +2232,7 @@ function showDocumentTool(): VoiceTool {
       if (
         !wanted ||
         wanted === 'genoffice' ||
-        wanted === 'eliteoffice' ||
+        wanted === 'octavo' ||
         front?.title.toLowerCase() === wanted
       ) {
         deps!.showWindow()
@@ -3986,10 +3986,10 @@ async function fastRound(
 
 /** A request takes a second or two: one that has said nothing by now has stalled, and asking again is quicker than waiting it out. */
 const LLM_FIRST_TRY_MS = 20_000
-const CLI_FIRST_TRY_MS = 120_000 // EliteOffice
-const CLI_JUDGE_MS = 15_000 // EliteOffice
+const CLI_FIRST_TRY_MS = 120_000 // Octavo
+const CLI_JUDGE_MS = 15_000 // Octavo
 
-/** EliteOffice: a subscription CLI starts a program for every turn, so a slow first answer is not a stall */
+/** Octavo: a subscription CLI starts a program for every turn, so a slow first answer is not a stall */
 function fastIsCli(): boolean {
   if (chosenVoiceModels(voiceModels(), Boolean(gskApiKey())).fast !== 'main') return false
   const target = mainModel()
@@ -4386,7 +4386,7 @@ function stopAll(ends = true): void {
 
 const stopJudge = createStopJudge({
   ask: (request, signal) => fastRound(voiceModels(), request, signal),
-  judgeMs: () => (fastIsCli() ? CLI_JUDGE_MS : JUDGE_MS), // EliteOffice
+  judgeMs: () => (fastIsCli() ? CLI_JUDGE_MS : JUDGE_MS), // Octavo
   stop: () => {
     if (running || pending) stopAll()
   },

@@ -6,7 +6,8 @@
 /// setting.
 import { accessSync, constants, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
-import { brandText } from './brand' // EliteOffice
+import { brandText } from './brand' // Octavo
+import { OLD_PRODUCT_NAME, currentFolder } from './adopt-old-folder' // Octavo
 
 /** the subset of Electron's `app` needed here (kept structural: this package has no Electron dependency) */
 export interface PathProvider {
@@ -89,6 +90,7 @@ export function configuredDefaultSaveDir(app: PathProvider): string {
     } catch {
       base = app.getPath('home')
     }
-    return join(base, brandText('GenOffice')) // EliteOffice: ~/Documents/EliteOffice
+    // Octavo: ~/Documents/Octavo, or the folder it had under its old name: documents are never moved
+    return currentFolder(join(base, OLD_PRODUCT_NAME), join(base, brandText('GenOffice')))
   })
 }

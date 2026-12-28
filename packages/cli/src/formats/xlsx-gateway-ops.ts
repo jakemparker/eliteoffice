@@ -57,6 +57,7 @@ import { assertAllowed, type PathContext } from '../fs'
 import { classifyOpError } from '../op-errors'
 import { CliError, EXIT } from '../result'
 import { imageSize } from './image-size'
+import { brandText } from '@genoffice/electron-utils/brand' // Octavo
 
 /**
  * Ops the in-memory workbook validates but cannot apply (its snapshot has
@@ -224,7 +225,7 @@ export interface GatewayBuildInput {
 
 const MAX_SPARKLINES_PER_OP = 200
 
-const NOTE_AUTHOR = 'GenOffice'
+const NOTE_AUTHOR = brandText('GenOffice')
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024
 
 type FilterDraft = { range: RangeBounds; columns: Map<number, string[]>; cleared: boolean }

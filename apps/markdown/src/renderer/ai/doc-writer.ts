@@ -2,6 +2,7 @@ import type { Editor } from '@tiptap/core'
 import type { Node as PmNode } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { blockRange, parseMarkdownToNodes } from '../editor/ops'
+import { brandName } from '@genoffice/i18n' // Octavo
 
 /**
  * Long-form writing runs as its own tool-less request whose reply body IS the
@@ -44,7 +45,9 @@ export function buildDocWriterRequest(
   langDirective: string,
 ): { system: string; user: string } {
   const system = [
-    'You are the document writer of GenOffice Markdown, a markdown editor. You receive a plan (title, sections, key points, tone, length) and reference material, and you write the complete content.',
+    brandName(
+      'You are the document writer of GenOffice Markdown, a markdown editor. You receive a plan (title, sections, key points, tone, length) and reference material, and you write the complete content.',
+    ),
     '',
     '## Writing rules',
     '- Write the requested content in full: every section in the plan, real prose, no placeholders, no "[to be added]" notes.',

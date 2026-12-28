@@ -10,7 +10,7 @@
 
 import JSZip from 'jszip'
 import type { ChatMessage } from '@genoffice/project-store'
-import { brandText } from '@genoffice/electron-utils/brand' // EliteOffice
+import { brandText } from '@genoffice/electron-utils/brand' // Octavo
 
 export interface ExportedConversation {
   chatId: string

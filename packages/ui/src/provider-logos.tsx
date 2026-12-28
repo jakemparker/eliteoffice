@@ -332,7 +332,7 @@ const LOGOS: Record<AiProviderId, ReactNode> = {
       <circle cx="16" cy="17.5" r="2" />
     </svg>
   ),
-  // EliteOffice: the subscription CLIs show their vendor's mark
+  // Octavo: the subscription CLIs show their vendor's mark
   get 'claude-code'() {
     return LOGOS.anthropic
   },

@@ -1,5 +1,5 @@
 /**
- * EliteOffice: routing for the subscription CLI providers (Claude Code,
+ * Octavo: routing for the subscription CLI providers (Claude Code,
  * Antigravity, Grok Build). `stream.ts` and `chat.ts` hand every request whose
  * endpoint protocol is `cli-subscription` to these two functions.
  */

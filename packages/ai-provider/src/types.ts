@@ -3,7 +3,7 @@ import type { AgentMessage, AgentToolCall, AgentToolDef } from '@genoffice/agent
 export type AiProviderId =
   | 'genspark'
   | 'codex'
-  // EliteOffice: subscription CLIs (see cli-subscriptions/)
+  // Octavo: subscription CLIs (see cli-subscriptions/)
   | 'claude-code'
   | 'antigravity'
   | 'grok-build'
@@ -171,7 +171,7 @@ export interface CodexModelCatalog {
    */
   profiles?: AiCustomModelProfile[] | undefined
   /**
-   * EliteOffice: display names keyed by model id, for pickers. A subscription
+   * Octavo: display names keyed by model id, for pickers. A subscription
    * CLI may list a shortcut (`opus`) whose exact model (`claude-opus-5-5`) is
    * only known from the CLI's answer; the id is still what gets sent.
    */
@@ -179,7 +179,7 @@ export interface CodexModelCatalog {
 }
 
 /**
- * EliteOffice: what a subscription CLI (or Codex) reported the last time the
+ * Octavo: what a subscription CLI (or Codex) reported the last time the
  * app asked it for its models. `ready` lists them; the other states say why
  * there is no list.
  */
@@ -302,7 +302,7 @@ export interface AiSettings {
   provider: AiProviderId
   providers: Record<AiProviderId, AiProviderConfig>
   /**
-   * EliteOffice: the models each subscription CLI and Codex last reported.
+   * Octavo: the models each subscription CLI and Codex last reported.
    * Added by the main process when settings are read and never saved
    * (`sanitizeAiSettings` drops it), so pickers in every app can list them.
    */

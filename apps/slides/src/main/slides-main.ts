@@ -534,6 +534,7 @@ const GENERATED_PAGE_PREFIX = 'genpptx:'
 const issuedGeneratedPages = new Set<string>()
 import { audiencePresenterId, registerPresenterIpc } from './presenter-show'
 import { registerAttachmentIpc } from './attachments-ipc'
+import { brandText } from '@genoffice/electron-utils/brand' // Octavo
 
 export {
   configureSlidesRuntime,
@@ -8099,7 +8100,7 @@ export function createSlidesWindow(openPath?: string | null): BrowserWindow {
   const win = new BrowserWindow({
     width: 1280,
     height: 840,
-    title: 'GenOffice Slides',
+    title: brandText('GenOffice Slides'),
     ...(process.platform === 'darwin'
       ? { titleBarStyle: 'hiddenInset' as const }
       : {

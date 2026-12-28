@@ -116,7 +116,7 @@ export {
   type ThinkingShape,
 } from './thinking-effort'
 export { chatForProvider } from './chat'
-// EliteOffice: subscription CLI providers (Claude Code, Antigravity, Grok Build)
+// Octavo: subscription CLI providers (Claude Code, Antigravity, Grok Build)
 export {
   CLI_SUBSCRIPTION_PROVIDER_IDS,
   CliRunError,

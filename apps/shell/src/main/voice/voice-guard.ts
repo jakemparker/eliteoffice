@@ -1,4 +1,4 @@
-import { brandName } from '@genoffice/i18n' // EliteOffice: product name
+import { brandName } from '@genoffice/i18n' // Octavo: product name
 import {
   ASKING_BACK,
   CONSENT_FILLERS,

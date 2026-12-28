@@ -1,7 +1,7 @@
 import { appendFileSync, mkdirSync, renameSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { brandHomeDirName } from '@genoffice/electron-utils/brand' // EliteOffice: own state folder
+import { brandHomeDirName } from '@genoffice/electron-utils/brand' // Octavo: own state folder
 
 /**
  * One JSON line per executed command, so the person who let an agent loose

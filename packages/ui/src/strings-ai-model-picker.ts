@@ -7,7 +7,7 @@ export interface AiModelPickerStrings {
   choose: string
   /** last row: jump to Settings › AI Model */
   manage: string
-  /** EliteOffice: row under a program that is installed but signed out */
+  /** Octavo: row under a program that is installed but signed out */
   signedOut: string
 }
 

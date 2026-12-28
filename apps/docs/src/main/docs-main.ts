@@ -143,7 +143,7 @@ import {
   type LegacyAiSettings,
 } from '@genoffice/ai-provider'
 import { listCodexModels, shutdownCodexAppServers } from '@genoffice/ai-provider/codex-app-server'
-// EliteOffice: subscription CLI providers (Claude Code, Antigravity, Grok Build)
+// Octavo: subscription CLI providers (Claude Code, Antigravity, Grok Build)
 import { listCliSubscriptionModels, providerUsesCliLogin } from '@genoffice/ai-provider'
 import { CliModelCatalog, isCatalogProvider } from './cli-model-catalog'
 import { startAiTrace } from '@genoffice/ai-provider/trace'
@@ -8245,7 +8245,7 @@ const SETTINGS_PATH = () => userDataPath('ai-settings.json')
 
 const activeAiStreams = new Map<string, AbortController>()
 
-// EliteOffice: what each subscription CLI and Codex last said it can run, for
+// Octavo: what each subscription CLI and Codex last said it can run, for
 // the model picker in every app; cached beside the settings, never inside them
 const CLI_CATALOG_PATH = () => userDataPath('ai-cli-models.json')
 let cliCatalog: CliModelCatalog | undefined
@@ -8277,7 +8277,7 @@ function broadcastAiSettingsChanged(): void {
 }
 
 /**
- * EliteOffice: a settings-page probe also refreshes the pickers' catalog when
+ * Octavo: a settings-page probe also refreshes the pickers' catalog when
  * it asked the same program the pickers use (the stored path, or none).
  */
 async function probeForCatalog(
@@ -8323,7 +8323,7 @@ export function registerAiIpc(): void {
     const settings = resolveAiSettings(stored, defaultAiSettings())
     // a stored BYOK provider is honored when usable; half-filled configs fall back to genspark
     settings.provider = activeProvider(settings)
-    // EliteOffice: every signed-in program's models for the pickers; stale
+    // Octavo: every signed-in program's models for the pickers; stale
     // answers are asked again in the background and announced when they change
     const catalog = cliModelCatalog()
     settings.cliCatalogs = catalog.snapshot()
@@ -8331,7 +8331,7 @@ export function registerAiIpc(): void {
     return settings
   })
 
-  // EliteOffice: fill the model lists shortly after launch, off the startup path
+  // Octavo: fill the model lists shortly after launch, off the startup path
   const warmCatalog = setTimeout(() => {
     try {
       cliModelCatalog().refreshStale(readStoredAiSettings())
@@ -8378,7 +8378,7 @@ export function registerAiIpc(): void {
     return probeForCatalog('codex', sanitizeCliPath(cliPath), listCodexModels)
   })
 
-  // EliteOffice: the same probe for the subscription CLIs; the provider id is
+  // Octavo: the same probe for the subscription CLIs; the provider id is
   // checked against the fixed list and the path gets the same sanitizing
   ipcMain.handle('ai:cli-models', async (_event, provider: unknown, cliPath: unknown) =>
     probeForCatalog(provider, sanitizeCliPath(cliPath), (path) =>

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { brandMessage } from '@genoffice/electron-utils/brand' // Octavo
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flagBool, parseArgs } from './args'
@@ -110,7 +111,7 @@ export async function runCli(argv: readonly string[], opts: RunOptions = {}): Pr
     return EXIT.ok
   }
   if (name === null || (name === 'help' && args.positionals.length === 0)) {
-    io.stdout(globalHelp(registry))
+    io.stdout(brandMessage(globalHelp(registry))) // Octavo
     return name === null && !flagBool(args, 'help') ? EXIT.usage : EXIT.ok
   }
   const def = registry.get(name === 'help' ? args.positionals[0] : name)
@@ -133,7 +134,7 @@ export async function runCli(argv: readonly string[], opts: RunOptions = {}): Pr
       ),
     )
   if (name === 'help' || flagBool(args, 'help')) {
-    io.stdout(commandHelp(def))
+    io.stdout(brandMessage(commandHelp(def))) // Octavo
     return EXIT.ok
   }
   const known = new Set(['json', 'help', 'version', ...(def.options ?? []).map((o) => o.name)])

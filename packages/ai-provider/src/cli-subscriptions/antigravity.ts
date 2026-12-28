@@ -45,8 +45,8 @@ import { createCliTempDir, removeCliTempDir } from './temp-dirs'
 
 const PROVIDER = 'antigravity' as const
 const BUDGET_LABEL = 'antigravity-acp'
-const TEMP_PREFIX = 'eliteoffice-antigravity-acp-'
-const CLIENT_NAME = 'eliteoffice'
+const TEMP_PREFIX = 'octavo-antigravity-acp-'
+const CLIENT_NAME = 'octavo'
 const CLIENT_VERSION = '1.0.0'
 const REQUEST_TIMEOUT_MS = 30_000
 /** A turn that goes silent is ended by the stream watchdog well before this */
@@ -139,7 +139,7 @@ export function parseAntigravityModels(sessionNew: unknown): CodexModelCatalog {
     const value = id.trim()
     if (!ANTIGRAVITY_MODEL_NAME.test(value)) return ''
     if (!models.includes(value)) models.push(value)
-    // EliteOffice: the display name the CLI gives, for pickers
+    // Octavo: the display name the CLI gives, for pickers
     const label = typeof name === 'string' ? name.trim().slice(0, 80) : ''
     if (label && label !== value && !labels[value]) labels[value] = label
     return value
@@ -155,7 +155,7 @@ export function parseAntigravityModels(sessionNew: unknown): CodexModelCatalog {
     if (typeof current === 'string' && models.includes(current.trim())) {
       defaultModel = current.trim()
     }
-    // EliteOffice: `availableModels` also names each model at every thinking
+    // Octavo: `availableModels` also names each model at every thinking
     // level (`gemini-4-hydrogen-low` … `-xhigh`); choosing one sets the level
     const variants = available
       .map((item) => asRecord(item))
@@ -528,7 +528,7 @@ async function openSession(
     if (typeof sessionId !== 'string' || !sessionId) {
       throw new Error('Antigravity did not return a session id')
     }
-    // EliteOffice: any Google login Antigravity accepts is used, a work
+    // Octavo: any Google login Antigravity accepts is used, a work
     // (Workspace) account included; the account owner's plan decides billing.
     const opened: AcpSession = { client, sessionId, sessionNew, close, kill }
     session = opened

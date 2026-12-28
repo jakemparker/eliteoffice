@@ -10,7 +10,7 @@
 
 import { LANGS } from '@genoffice/i18n'
 import { topicTitle } from './help-titles'
-import { eliteofficeHelpBody } from './eliteoffice-help' // EliteOffice
+import { octavoHelpBody } from './octavo-help' // Octavo
 
 export type HelpGroupId = 'start' | 'apps' | 'ai' | 'manage'
 
@@ -408,7 +408,7 @@ export function helpLangSuffix(lang: string): string {
 /** A topic's body in the reader's language, falling back to English. */
 export async function helpBody(id: string, lang: string): Promise<string | null> {
   const body = await upstreamHelpBody(id, lang)
-  return body === null ? null : eliteofficeHelpBody(id, body) // EliteOffice: name and links
+  return body === null ? null : octavoHelpBody(id, body) // Octavo: name and links
 }
 
 async function upstreamHelpBody(id: string, lang: string): Promise<string | null> {

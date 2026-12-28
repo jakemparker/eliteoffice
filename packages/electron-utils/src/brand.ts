@@ -1,37 +1,51 @@
 /**
- * EliteOffice: the fork's product name in place of upstream's, in UI text and
+ * Octavo: the fork's product name in place of upstream's, in UI text and
  * in the folders and program paths that would otherwise be shared with an
  * installed GenOffice. Off under Vitest (as in @genoffice/i18n's brandName)
  * so upstream's tests keep asserting upstream's strings and paths.
  */
+import { homedir } from 'node:os'
+import { basename, join } from 'node:path'
+import { OLD_HOME_DIR, currentFolder } from './adopt-old-folder'
+
 function brandingOn(): boolean {
   // off under upstream's unit tests (Vitest) and e2e suite (GENOFFICE_E2E)
   return !(process.env.VITEST || process.env.GENOFFICE_E2E)
 }
 
-/** `GenOffice` → `EliteOffice` (case-sensitive: `genoffice` commands stay) */
+/** `GenOffice` → `Octavo` (case-sensitive: `genoffice` commands stay) */
 export function brandText<T>(value: T): T {
   if (typeof value !== 'string' || !brandingOn()) return value
-  return value.split('GenOffice').join('EliteOffice') as T
+  return value.split('GenOffice').join('Octavo') as T
+}
+
+/**
+ * brandText for a sentence that may quote a path: a folder or file called
+ * GenOffice keeps its name (`~/Documents/GenOffice/report.docx`).
+ */
+export function brandMessage(text: string): string {
+  if (!brandingOn()) return text
+  return text.replace(/(?<![\\/])GenOffice(?![\\/])/g, 'Octavo')
 }
 
 /**
  * The folder in the home directory that holds the command line's launcher
- * record, its audit log and the Genspark sign-in file: `.eliteoffice`, so
- * EliteOffice and GenOffice never overwrite each other's (upstream: `.genoffice`).
+ * record, its audit log and the Genspark sign-in file: `.octavo`, so
+ * Octavo and GenOffice never overwrite each other's (upstream: `.genoffice`).
  */
 export function brandHomeDirName(): string {
-  return brandingOn() ? '.eliteoffice' : '.genoffice'
+  if (!brandingOn()) return '.genoffice'
+  return basename(currentFolder(join(homedir(), OLD_HOME_DIR), join(homedir(), '.octavo')))
 }
 
-/** The Linux executable / package name: `eliteoffice` (upstream: `genoffice`) */
+/** The Linux executable / package name: `octavo` (upstream: `genoffice`) */
 export function brandExecutableName(): string {
-  return brandingOn() ? 'eliteoffice' : 'genoffice'
+  return brandingOn() ? 'octavo' : 'genoffice'
 }
 
 /**
- * The bundled agent skill's text with EliteOffice's product name, install
- * paths and state folder, so an agent that follows it drives EliteOffice's
+ * The bundled agent skill's text with Octavo's product name, install
+ * paths and state folder, so an agent that follows it drives Octavo's
  * command line and app rather than GenOffice's. The skill and command keep
  * their `genoffice` name.
  */
