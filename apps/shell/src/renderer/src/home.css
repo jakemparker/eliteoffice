@@ -55,6 +55,25 @@
   }
 }
 
+/* Octavo: the logo has a light and a dark drawing; one of the pair shows */
+img.art-dark {
+  display: none;
+}
+[data-theme='dark'] img.art-dark {
+  display: block;
+}
+[data-theme='dark'] img.art-light {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) img.art-dark {
+    display: block;
+  }
+  :root:not([data-theme='light']):not([data-theme='dark']) img.art-light {
+    display: none;
+  }
+}
+
 * {
   box-sizing: border-box;
 }

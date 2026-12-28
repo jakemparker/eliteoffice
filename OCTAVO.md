@@ -30,6 +30,18 @@ Locally:
 git fetch upstream && git merge upstream/main
 ```
 
+## App icon
+
+The Mac app icon follows the light or dark icon setting of macOS 26 and later. Its source is
+`apps/shell/build/icon-mac.icon`; the packaged app ships the compiled `icon-mac.car`, so a build needs no
+Xcode 26. After changing the source, compile it again (Xcode 26 or later):
+
+```bash
+cd apps/shell/build && T=$(mktemp -d) && cp -R icon-mac.icon "$T/Icon.icon" && xcrun actool "$T/Icon.icon" --compile "$T" --app-icon Icon --include-all-app-icons --output-partial-info-plist "$T/i.plist" --target-device mac --platform macosx --minimum-deployment-target 26.0 && cp "$T/Assets.car" icon-mac.car
+```
+
+Windows and Linux have one app icon for both themes. The logo inside the app has a light and a dark version.
+
 ## Releases and auto-update
 
 `.github/workflows/release-mac.yml` runs on every push to `main`. It builds the Apple Silicon app (signed

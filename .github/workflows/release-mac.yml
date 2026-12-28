@@ -145,6 +145,7 @@ jobs:
           codesign --verify --deep --strict "$APP"
           codesign -dvv "$APP" > "$RUNNER_TEMP/codesign.txt" 2>&1
           grep -q "Authority=$SIGN_IDENTITY" "$RUNNER_TEMP/codesign.txt"
+          test -s "$APP/Contents/Resources/Assets.car"
           grep -q "url: $FEED_URL" "$APP/Contents/Resources/app-update.yml"
           grep -q "^version: $VERSION$" latest-mac.yml
           mkdir -p "$RUNNER_TEMP/out"

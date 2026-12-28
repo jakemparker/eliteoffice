@@ -7,6 +7,7 @@ import type {
   ReactElement,
 } from 'react'
 import octavoMark from './assets/octavo-mark.png' // Octavo
+import octavoMarkDark from './assets/octavo-mark-dark.png'
 import { KbAskPanel } from './KbAskPanel'
 import { FileBadge } from './file-badge'
 import { placeFolderMenu } from './folder-menu-position'
@@ -3466,7 +3467,8 @@ export function Home() {
         style={sidebarWidth === null ? undefined : { width: sidebarWidth }}
       >
         <div className="sidebar-logo">
-          <img className="logo-mark" src={octavoMark} alt="" />
+          <img className="logo-mark art-light" src={octavoMark} alt="" />
+          <img className="logo-mark art-dark" src={octavoMarkDark} alt="" />
           <span className="logo-name">Octavo</span>
         </div>
         <nav className="sidebar-nav">

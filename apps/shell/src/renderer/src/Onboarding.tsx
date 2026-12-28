@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import appIcon from './assets/app-icon.png'
+import appIconDark from './assets/app-icon-dark.png'
 import { useI18n } from './locale'
 import type { StringKey } from './locale'
 import './onboarding.css'
@@ -51,7 +52,12 @@ function renderEmphasis(text: string) {
  * 60px canvas, 4px strokes — same visual mass as the 60px app icon */
 function SlideArt({ kind }: { kind: Slide['art'] }) {
   if (kind === 'logo') {
-    return <img className="onb-art onb-art-logo" src={appIcon} alt="" />
+    return (
+      <>
+        <img className="onb-art onb-art-logo art-light" src={appIcon} alt="" />
+        <img className="onb-art onb-art-logo art-dark" src={appIconDark} alt="" />
+      </>
+    )
   }
   if (kind === 'gift') {
     // hand-drawn gift kept over the spec vector deliberately; 48 canvas at

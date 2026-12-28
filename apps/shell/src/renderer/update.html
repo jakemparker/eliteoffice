@@ -75,6 +75,9 @@
         align-items: center;
         gap: 12px;
       }
+      #hero picture {
+        display: flex;
+      }
       #hero img {
         width: 64px;
         height: 64px;
@@ -205,7 +208,10 @@
   <body>
     <div id="card">
       <div id="hero">
-        <img src="./src/assets/app-icon.png" alt="Octavo" />
+        <picture>
+          <source srcset="./src/assets/app-icon-dark.png" media="(prefers-color-scheme: dark)" />
+          <img src="./src/assets/app-icon.png" alt="Octavo" />
+        </picture>
         <div id="headline"></div>
         <div id="versions">
           <span class="ver-old" id="ver-current"></span>

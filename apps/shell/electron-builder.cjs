@@ -1049,6 +1049,10 @@ if ((process.argv || []).some((arg) => /electron-builder/.test(String(arg)))) {
     config,
     join(__dirname, 'build'),
   )
+  // macOS 26 and later pick the light or dark app icon from this catalog; older
+  // ones use icon.icns. Compiled from icon-mac.icon, see OCTAVO.md
+  config.mac.extraResources.push({ from: 'build/icon-mac.car', to: 'Assets.car' })
+  config.mac.extendInfo.CFBundleIconName = 'Icon'
 }
 
 if (updateUrl) {
