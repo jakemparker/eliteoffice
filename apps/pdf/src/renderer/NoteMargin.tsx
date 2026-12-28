@@ -8,6 +8,7 @@ import { NOTE_FALLBACK_COLOR, cssRgb } from './DrawLayer'
 import { flattenThread } from './note-threads'
 import type { NoteThreadItem } from './note-threads'
 import { CARD_PIN_ALIGN, layoutMarginCards } from './note-margin-layout'
+import { brandName } from '@genoffice/i18n' // Octavo
 
 /** A comment thread shown as a card in the margin, tied to a pin on a page of this row */
 export interface NoteMarginThread {
@@ -141,7 +142,7 @@ function NoteCard({
             className={`pdf-note-comment${depth > 0 ? ' pdf-note-comment-reply' : ''}`}
           >
             <div className="pdf-note-comment-head">
-              <span className="pdf-note-author">{item.author || 'GenOffice'}</span>
+              <span className="pdf-note-author">{item.author || brandName('GenOffice')}</span>
               <span className="pdf-note-time">
                 {item.timeMs !== null ? timeFmt.format(item.timeMs) : ''}
               </span>
@@ -275,7 +276,7 @@ function NoteDraftCard({
       style={{ top, borderTopColor: cssRgb(color) }}
     >
       <div className="pdf-note-card-head">
-        <span className="pdf-note-author">{author || 'GenOffice'}</span>
+        <span className="pdf-note-author">{author || brandName('GenOffice')}</span>
         <span className="pdf-note-time">{timeFmt.format(createdMs)}</span>
       </div>
       <div className="pdf-note-draft-box">

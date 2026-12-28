@@ -144,7 +144,7 @@ describe('claude code turn', () => {
     expect(out.calls).toHaveLength(1)
     expect(out.calls[0]).toMatchObject({ name: 'insert_text', input: { text: 'hi' } })
     const record = fake.calls[0]!
-    expect(record.options.cwd).toMatch(/eliteoffice-claude-code-/)
+    expect(record.options.cwd).toMatch(/octavo-claude-code-/)
     expect(record.options.shell).toBe(false)
     // the system prompt went first, the user message only after it was accepted
     expect(JSON.parse(record.child.written[0]!).type).toBe('control_request')

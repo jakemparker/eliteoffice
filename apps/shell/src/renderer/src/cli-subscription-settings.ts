@@ -1,5 +1,5 @@
 /**
- * EliteOffice: settings-page copy and helpers for the subscription CLI
+ * Octavo: settings-page copy and helpers for the subscription CLI
  * providers (Claude Code, Antigravity, Grok Build). Kept out of strings.ts so
  * upstream's dictionaries merge untouched; the copy is English in every
  * language for now. Codex keeps upstream's localized strings.

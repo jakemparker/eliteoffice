@@ -3,7 +3,8 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { realizedPath } from './fs'
 import { CliError, EXIT } from './result'
-import { brandText } from '@genoffice/electron-utils/brand' // EliteOffice
+import { brandText } from '@genoffice/electron-utils/brand' // Octavo
+import { OLD_PRODUCT_NAME, currentFolder } from '@genoffice/electron-utils/adopt-old-folder' // Octavo
 
 /** The shell's Electron userData directory, located without Electron (GENOFFICE_USER_DATA overrides). */
 export function genofficeUserDataDir(env: NodeJS.ProcessEnv): string {
@@ -17,7 +18,8 @@ export function genofficeUserDataDir(env: NodeJS.ProcessEnv): string {
       : process.platform === 'win32'
         ? env.APPDATA || join(home, 'AppData', 'Roaming')
         : env.XDG_CONFIG_HOME || join(home, '.config')
-  return join(base, brandText('GenOffice')) // EliteOffice: its own profile
+  // Octavo: its own profile, under the old name until the app has moved it
+  return currentFolder(join(base, OLD_PRODUCT_NAME), join(base, brandText('GenOffice')))
 }
 
 /**

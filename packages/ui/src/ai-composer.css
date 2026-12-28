@@ -1,4 +1,4 @@
-@import './reply-style.css'; /* EliteOffice: shared with Home, which has its own composer sheet */
+@import './reply-style.css'; /* Octavo: shared with Home, which has its own composer sheet */
 
 /* The AI panel input box: the card, its text area, the footer row and the
  * send / stop button. One definition for every editor — an app's own sheet

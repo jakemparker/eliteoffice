@@ -196,6 +196,10 @@ jobs:
       - name: Check manual language coverage
         run: npm run check:help-langs
 
+      # Octavo: strings an upstream merge brings in must not show GenOffice's name
+      - name: Check for stray product names
+        run: npm run check:product-name
+
       # Added lines only: Han text outside locale tables, review-tool tags,
       # feedback-ledger ids, sample-corpus ids, internal PR numbers, personal
       # paths/e-mails, credentials, NUL bytes (tools/check-public-hygiene.mjs).

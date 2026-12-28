@@ -43,7 +43,7 @@ export interface StopJudge {
 export function createStopJudge(deps: {
   ask(request: ChatRequest, signal: AbortSignal): Promise<ChatMessage>
   stop(): void
-  /** EliteOffice: how long the answer may take, when the model needs longer than JUDGE_MS */
+  /** Octavo: how long the answer may take, when the model needs longer than JUDGE_MS */
   judgeMs?(): number
   onJudged?(judged: { command: string; said: string; stop: boolean; ms: number }): void
 }): StopJudge {

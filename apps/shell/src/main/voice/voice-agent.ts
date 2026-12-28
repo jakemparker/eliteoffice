@@ -5,7 +5,7 @@
  * injected, so the loop runs under vitest with fakes.
  */
 
-import { brandName } from '@genoffice/i18n' // EliteOffice: product name
+import { brandName } from '@genoffice/i18n' // Octavo: product name
 import { isEnglish } from './strings-voice'
 import { buildSystemPrompt } from './voice-prompt'
 
@@ -344,7 +344,7 @@ export async function runVoiceCommand(input: VoiceCommandInput): Promise<VoiceCo
       type: 'function',
       function: {
         name: tool.name,
-        description: brandName(tool.description), // EliteOffice
+        description: brandName(tool.description), // Octavo
         parameters: finishes(tool)
           ? withSay(tool.name, tool.parameters, Boolean(input.standing?.().trim()))
           : tool.parameters,

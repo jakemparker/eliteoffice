@@ -1,7 +1,7 @@
 import { WHITEBOARD_NAME } from '../../../whiteboard/src/shared/name'
 import { basename, join } from 'node:path'
 import { realpathSync } from 'node:fs'
-import { brandName } from '@genoffice/i18n' // EliteOffice: product name
+import { brandName } from '@genoffice/i18n' // Octavo: product name
 import {
   createWhiteboardView,
   requestWhiteboardClose,

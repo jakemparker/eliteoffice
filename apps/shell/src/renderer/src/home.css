@@ -18,8 +18,6 @@
   --shadow-pill: 0 1px 2px rgb(0 0 0 / 8%);
   --shadow-composer: 0 6px 30px rgb(0 0 0 / 8%);
 
-  /* genoffice-logo.svg is pure black-and-white; dark themes flip it to 1 */
-  --logo-invert: 0;
   /* lift for the kb-ask composer box */
 }
 
@@ -38,7 +36,6 @@
   --timeline-user-text: #b0b0c0;
   --shadow-pill: 0 1px 2px rgb(0 0 0 / 40%);
   --shadow-composer: 0 6px 30px rgb(0 0 0 / 30%);
-  --logo-invert: 1;
 }
 
 /* System dark: no data-theme or data-theme="system" — follow OS preference */
@@ -55,7 +52,25 @@
     --timeline-user-text: #b0b0c0;
     --shadow-pill: 0 1px 2px rgb(0 0 0 / 40%);
     --shadow-composer: 0 6px 30px rgb(0 0 0 / 30%);
-    --logo-invert: 1;
+  }
+}
+
+/* Octavo: the logo has a light and a dark drawing; one of the pair shows */
+img.art-dark {
+  display: none;
+}
+[data-theme='dark'] img.art-dark {
+  display: block;
+}
+[data-theme='dark'] img.art-light {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) img.art-dark {
+    display: block;
+  }
+  :root:not([data-theme='light']):not([data-theme='dark']) img.art-light {
+    display: none;
   }
 }
 
@@ -136,11 +151,17 @@ body.vib .home {
   margin-bottom: 20px;
 }
 
-.logo-lockup {
+/* Octavo: a coloured mark beside its name, in place of upstream's one-colour picture */
+.logo-mark {
   display: block;
+  width: 28px;
   height: 28px;
-  width: auto;
-  filter: invert(var(--logo-invert));
+}
+.logo-name {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
 }
 
 .sidebar-nav {
@@ -2744,7 +2765,7 @@ html[dir='rtl'] .quick-title-row {
   color: var(--color-text-tertiary);
 }
 .kb-ask .ai-input-footer {
-  container: ai-input-footer / inline-size; /* EliteOffice: for reply-style.css */
+  container: ai-input-footer / inline-size; /* Octavo: for reply-style.css */
   display: flex;
   align-items: center;
   gap: 8px;

@@ -9,6 +9,7 @@ import {
   markDocSeen,
   type FrontmatterAccess,
 } from './tools'
+import { brandName } from '@genoffice/i18n' // Octavo
 
 export const MARKDOWN_RULES = [
   'All markdown passed to tools must be pure GFM plus math. Rules:',
@@ -24,7 +25,7 @@ export const MARKDOWN_RULES = [
 ].join('\n')
 
 const AGENT_SYSTEM_PROMPT = [
-  'You are the writing assistant inside GenOffice Markdown, a markdown document editor.',
+  brandName('You are the writing assistant inside GenOffice Markdown, a markdown document editor.'),
   'You read and edit the open document through tools that address top-level blocks by 0-based index.',
   '',
   '## Markdown syntax rules',

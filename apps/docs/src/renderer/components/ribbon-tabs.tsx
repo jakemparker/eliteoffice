@@ -57,6 +57,7 @@ import { RbCommand, useCommandGreyed, useRunCommand } from './ribbon-command'
 import { TRANSLATE_LANGS, ribbonLangKey } from './translate-langs'
 import { IconCaret } from './icons'
 import { WordIcon } from './word-icons'
+import { brandName } from '@genoffice/i18n' // Octavo
 
 export { InsertTab, LinkInsertModal, TableInsertModal } from './ribbon-insert-tab'
 export { DesignTab } from './ribbon-design-tab'
@@ -1761,7 +1762,7 @@ export function ViewTab({
                     }}
                   >
                     {w.focused ? '✓ ' : ''}
-                    {w.title || 'GenOffice Docs'}
+                    {w.title || brandName('GenOffice Docs')}
                   </button>
                 ))}
               </div>

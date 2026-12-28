@@ -32,7 +32,8 @@ import {
   reloadGenofficeAuth,
   type GskRecoveryOutcome,
 } from './genoffice-auth'
-import { brandHomeDirName } from '@genoffice/electron-utils/brand' // EliteOffice: own state folder
+import { brandHomeDirName } from '@genoffice/electron-utils/brand'
+import { brandText } from '@genoffice/electron-utils/brand' // Octavo // Octavo: own state folder
 // deep import: the package root re-exports Electron-bound modules, and this file also runs in the genoffice CLI
 
 const SEARCH_TIMEOUT_MS = 60_000
@@ -384,7 +385,8 @@ function runGskOnce(
   signal?: AbortSignal,
 ): Promise<unknown> {
   // With no injected key the CLI would independently load its shared login.
-  if (!key) return Promise.reject(new GskAuthError('Sign in to GenOffice to use Genspark'))
+  if (!key)
+    return Promise.reject(new GskAuthError(brandText('Sign in to GenOffice to use Genspark')))
   // inject the resolved key so the CLI bills the same identity as our direct HTTP calls
   return new Promise((resolve, reject) => {
     execFile(

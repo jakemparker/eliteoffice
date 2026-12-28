@@ -50,7 +50,7 @@ export {
   mediaAnalysisAvailable,
 } from './media'
 export { AI_SEARCH_PROVIDERS } from './search-settings'
-// EliteOffice: subscription CLI provider metadata (no Node imports)
+// Octavo: subscription CLI provider metadata (no Node imports)
 export {
   CLI_SUBSCRIPTION_LABELS,
   CLI_SUBSCRIPTION_LOGIN_HINTS,

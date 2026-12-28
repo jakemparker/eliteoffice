@@ -222,12 +222,12 @@ export function createI18n<D extends Record<string, string>>(dicts: LangDicts<D>
     // A shard that predates a key must degrade (en, then zh, then the key)
     // instead of throwing inside format()
     const text = dicts[lang]?.[key] ?? dicts.en[key] ?? dicts.zh[key] ?? String(key)
-    return brandName(format(platformShortcuts(text), params)) // EliteOffice
+    return brandName(format(platformShortcuts(text), params)) // Octavo
   }
 }
 
-/** EliteOffice: the product name shown in place of upstream's in every UI string */
-export const PRODUCT_NAME = 'EliteOffice'
+/** Octavo: the product name shown in place of upstream's in every UI string */
+export const PRODUCT_NAME = 'Octavo'
 const UPSTREAM_NAME = 'GenOffice'
 // Upstream's own tests assert upstream's strings, so the swap is off under
 // Vitest, under the e2e suite (GENOFFICE_E2E, main process) and in renderers
@@ -238,12 +238,12 @@ const BRANDING_ON = !(
   (typeof location !== 'undefined' && /\/apps\/[^/]+\/out\/renderer\//.test(location.pathname))
 )
 
-/** EliteOffice: upstream's product name replaced by the fork's (case-sensitive: `genoffice` commands stay) */
+/** Octavo: upstream's product name replaced by the fork's (case-sensitive: `genoffice` commands stay) */
 export function brandName(text: string): string {
   if (!BRANDING_ON) return text
   let out = text.includes(UPSTREAM_NAME) ? text.split(UPSTREAM_NAME).join(PRODUCT_NAME) : text
-  // the state folder (~/.genoffice/launcher) is EliteOffice's own ~/.eliteoffice
-  if (out.includes('.genoffice')) out = out.split('.genoffice').join('.eliteoffice')
+  // the state folder (~/.genoffice/launcher) is Octavo's own ~/.octavo
+  if (out.includes('.genoffice')) out = out.split('.genoffice').join('.octavo')
   return out
 }
 

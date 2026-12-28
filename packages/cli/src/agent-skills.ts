@@ -13,7 +13,7 @@ import {
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import JSZip from 'jszip'
-import { brandSkillText } from '@genoffice/electron-utils/brand' // EliteOffice
+import { brandSkillText } from '@genoffice/electron-utils/brand' // Octavo
 
 /**
  * Installing the bundled `genoffice` skill into the coding agents found on this
@@ -330,7 +330,7 @@ export interface BundledSkill {
 }
 
 export function bundledSkillFrom(raw: Uint8Array): BundledSkill {
-  // EliteOffice: the skill names EliteOffice's app, paths and state folder
+  // Octavo: the skill names Octavo's app, paths and state folder
   const text = brandSkillText(Buffer.from(raw).toString('utf-8'))
   const bytes = new Uint8Array(Buffer.from(text, 'utf-8'))
   const fm = parseSkillFrontmatter(text)
@@ -365,7 +365,7 @@ export function readInstallState(
   if (sha256(text) !== ours.sha256)
     return { status: 'modified', path, installedVersion, older: cmp < 0 }
   if (cmp < 0) return { status: 'outdated', path, installedVersion, older: true }
-  // EliteOffice: same version, different bundled text (EliteOffice's branded
+  // Octavo: same version, different bundled text (Octavo's branded
   // skill over one written before the branding) still needs the update
   if (sha256(text) !== bundled.sha256)
     return { status: 'outdated', path, installedVersion, older: true }

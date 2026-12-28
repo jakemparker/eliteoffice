@@ -1,3 +1,5 @@
+import { brandMessage } from '@genoffice/electron-utils/brand' // Octavo
+
 /** Process exit codes; the JSON error payload carries the same number. */
 export const EXIT = {
   ok: 0,
@@ -62,10 +64,10 @@ export class CliError extends Error {
     readonly detail?: Record<string, unknown>,
     hints: ErrorHints = {},
   ) {
-    super(message)
+    super(brandMessage(message)) // Octavo
     this.name = 'CliError'
     this.reason = hints.reason ?? DEFAULT_REASON[code]
-    if (hints.suggestion) this.suggestion = hints.suggestion
+    if (hints.suggestion) this.suggestion = brandMessage(hints.suggestion) // Octavo
   }
 }
 

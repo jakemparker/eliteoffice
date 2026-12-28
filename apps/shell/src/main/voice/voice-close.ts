@@ -1,4 +1,4 @@
-import { brandName } from '@genoffice/i18n' // EliteOffice: product name
+import { brandName } from '@genoffice/i18n' // Octavo: product name
 import type { OpenDocumentTab } from '../../shared/tabs-api'
 import type { VoiceTool } from './voice-agent'
 

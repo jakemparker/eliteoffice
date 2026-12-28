@@ -18,6 +18,7 @@ import {
 } from './shared'
 import { gskImageSearch, gskWebSearch, hasGskAuth } from './gsk'
 import { parallelMcpSearch } from './parallel-mcp'
+import { brandText } from '@genoffice/electron-utils/brand' // Octavo
 
 export type { ImageSearchResult, WebSearchResult } from './shared'
 export * from './gsk'
@@ -419,7 +420,7 @@ async function firecrawlWebSearch(
 }
 
 /** The keyless endpoint identifies the calling app by this header instead of a key. */
-const KEENABLE_TITLE = 'GenOffice'
+const KEENABLE_TITLE = brandText('GenOffice')
 const KEENABLE_SNIPPET_CHARS = 500
 
 /**

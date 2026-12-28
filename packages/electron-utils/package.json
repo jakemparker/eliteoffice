@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./atomic-write": "./src/atomic-write.ts",
     "./brand": "./src/brand.ts",
+    "./adopt-old-folder": "./src/adopt-old-folder.ts",
     "./copy-file": "./src/copy-file.ts",
     "./default-save-dir": "./src/default-save-dir.ts",
     "./disk-watch": "./src/disk-watch.ts",

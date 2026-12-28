@@ -496,6 +496,9 @@ function save(file: string, content: string): void {
   writeOutput(real, content)
 }
 
+/** Octavo: for the app's own repair of entries that name its old path */
+export const saveConfigFile = save
+
 /**
  * Like realpath, but a dangling link resolves to where its target would be.
  * Each hop is taken from the real parent directory, so a relative link inside

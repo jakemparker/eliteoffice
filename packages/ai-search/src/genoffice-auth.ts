@@ -16,7 +16,7 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { asRecord, gskProxyUrl } from './shared'
 import { nativeWaf } from './native-waf'
-import { brandHomeDirName } from '@genoffice/electron-utils/brand' // EliteOffice: own state folder
+import { brandHomeDirName } from '@genoffice/electron-utils/brand' // Octavo: own state folder
 
 /** Progress event for the browser login flow. */
 export interface GskLoginProgress {

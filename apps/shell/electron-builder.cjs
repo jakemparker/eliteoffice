@@ -650,7 +650,7 @@ const FILE_ASSOCIATIONS = [
 
 const config = {
   appId: 'com.jakemparker.eliteoffice',
-  productName: 'EliteOffice',
+  productName: 'Octavo',
   // Resolved from the installed electron package so dependency bumps can
   // never leave a stale hard-coded pin behind (packaging would silently ship
   // the old runtime).
@@ -804,11 +804,11 @@ const config = {
     // audio-input entitlement, and macOS asks for it with this text
     extendInfo: {
       NSMicrophoneUsageDescription:
-        'EliteOffice records your narration when you record a slide show, and listens for your commands while voice control is on.',
+        'Octavo records your narration when you record a slide show, and listens for your commands while voice control is on.',
       // Photo Booth's library sits behind the Photos permission: macOS asks with this text, and
       // only when the hardened runtime carries the photos-library entitlement
       NSPhotoLibraryUsageDescription:
-        'EliteOffice reads a photo another application saved to your library when you ask voice control to use it.',
+        'Octavo reads a photo another application saved to your library when you ask voice control to use it.',
     },
     notarize: true,
     extraResources: [
@@ -1037,18 +1037,22 @@ if (winSignMode) {
   }
 }
 
-// EliteOffice: sign with the fork's self-signed certificate when one is configured
-if (process.env.ELITEOFFICE_SIGN_IDENTITY) {
-  config.afterPack = './build/eliteoffice-self-sign.cjs'
+// Octavo: sign with the fork's self-signed certificate when one is configured
+if (process.env.OCTAVO_SIGN_IDENTITY) {
+  config.afterPack = './build/octavo-self-sign.cjs'
 }
-// EliteOffice: Linux packages install as `eliteoffice`, beside GenOffice
+// Octavo: Linux packages install as `octavo`, beside GenOffice
 // (only when electron-builder itself loads this file: upstream's tests load it
 // in a sandbox and assert upstream's package names)
 if ((process.argv || []).some((arg) => /electron-builder/.test(String(arg)))) {
-  require(join(__dirname, 'build', 'eliteoffice-linux.cjs')).applyEliteOfficeLinux(
+  require(join(__dirname, 'build', 'octavo-linux.cjs')).applyOctavoLinux(
     config,
     join(__dirname, 'build'),
   )
+  // macOS 26 and later pick the light or dark app icon from this catalog; older
+  // ones use icon.icns. Compiled from icon-mac.icon, see OCTAVO.md
+  config.mac.extraResources.push({ from: 'build/icon-mac.car', to: 'Assets.car' })
+  config.mac.extendInfo.CFBundleIconName = 'Icon'
 }
 
 if (updateUrl) {

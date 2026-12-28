@@ -1,4 +1,4 @@
-import { brandName } from '@genoffice/i18n' // EliteOffice: product name
+import { brandName } from '@genoffice/i18n' // Octavo: product name
 import { readdir, stat } from 'node:fs/promises'
 import { basename, join, relative, sep } from 'node:path'
 

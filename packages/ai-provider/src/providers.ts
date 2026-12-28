@@ -87,7 +87,7 @@ export const AI_PROVIDERS: AiProviderMeta[] = [
     keyPlaceholder: '',
     needsCliPath: true,
   },
-  // EliteOffice: Claude Code, Antigravity and Grok Build subscription CLIs
+  // Octavo: Claude Code, Antigravity and Grok Build subscription CLIs
   ...CLI_SUBSCRIPTION_PROVIDER_METAS,
   {
     id: 'anthropic',

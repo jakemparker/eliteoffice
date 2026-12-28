@@ -2,7 +2,7 @@ import { spawn as nodeSpawn, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { appLaunch } from '../resources'
 import { CliError, EXIT } from '../result'
-import { brandText } from '@genoffice/electron-utils/brand' // EliteOffice
+import { brandText } from '@genoffice/electron-utils/brand' // Octavo
 
 /**
  * Conversions that need an app renderer (Word, Excel and PowerPoint layout,

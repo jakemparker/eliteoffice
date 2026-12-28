@@ -1,5 +1,5 @@
 /**
- * EliteOffice: the subscription CLI providers as catalog entries. Browser-safe
+ * Octavo: the subscription CLI providers as catalog entries. Browser-safe
  * (no Node imports): the settings UI, the model picker and the provider
  * registry all read these.
  *

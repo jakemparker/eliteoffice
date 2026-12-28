@@ -19,6 +19,7 @@
       "@genoffice/ui": ["../../packages/ui/src/index.ts"],
       "@genoffice/pptx-engine": ["../../packages/pptx-engine/src/index.ts"],
       "@genoffice/cli/install": ["../../packages/cli/src/install.ts"],
+      "@genoffice/cli/agent-mcp": ["../../packages/cli/src/agent-mcp.ts"],
       "@genoffice/cli/agent-skills": ["../../packages/cli/src/agent-skills.ts"],
       "@genoffice/cli/control-protocol": ["../../packages/cli/src/control-protocol.ts"]
     }

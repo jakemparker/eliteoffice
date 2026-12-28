@@ -258,7 +258,7 @@ test('Paste Special pastes a copied object as an object or as a picture, and tex
 
     expect(await clickMenu(app, 'Edit', 'Paste Special…')).toBe('clicked')
     await expect(pasteFormats(page)).toHaveText([
-      /^(Gen|Elite)Office Slides Object$/,
+      /^(GenOffice|Octavo) Slides Object$/,
       'Picture (PNG)',
     ])
     await page.screenshot({ path: 'e2e/artifacts/screenshots/slides-paste-special.png' })
@@ -279,7 +279,7 @@ test('Paste Special pastes a copied object as an object or as a picture, and tex
     // objects are still what the clipboard holds: they land on the slide, the typed text is kept
     expect(await clickMenu(app, 'Edit', 'Paste Special…')).toBe('clicked')
     await expect(pasteFormats(page)).toHaveText([
-      /^(Gen|Elite)Office Slides Object$/,
+      /^(GenOffice|Octavo) Slides Object$/,
       'Picture (PNG)',
     ])
     await pressEnterInList(page)

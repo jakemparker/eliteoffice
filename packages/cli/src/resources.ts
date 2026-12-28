@@ -3,7 +3,8 @@ import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { brandExecutableName, brandText } from '@genoffice/electron-utils/brand' // EliteOffice
+import { brandExecutableName, brandText } from '@genoffice/electron-utils/brand' // Octavo
+import { OLD_PRODUCT_NAME } from '@genoffice/electron-utils/adopt-old-folder' // Octavo
 
 /**
  * Two layouts: packaged (Resources/cli/genoffice.cjs next to Resources/wasm,
@@ -125,6 +126,8 @@ function installedAppBinaries(
         ...(shipped ? [shipped] : []),
         brandText('/Applications/GenOffice.app/Contents/MacOS/GenOffice'),
         join(homedir(), brandText('Applications/GenOffice.app/Contents/MacOS/GenOffice')),
+        // Octavo: an app that updated itself keeps the bundle name it was installed under
+        brandText(`/Applications/${OLD_PRODUCT_NAME}.app/Contents/MacOS/GenOffice`),
       ]
     case 'win32':
       return [

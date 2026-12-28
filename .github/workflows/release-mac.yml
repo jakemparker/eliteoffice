@@ -1,9 +1,9 @@
-name: Release EliteOffice
+name: Release Octavo
 
-# EliteOffice fork only. Every push to main (a merged upstream sync or a fork
-# change) builds EliteOffice for Apple Silicon Macs and x64 Linux and publishes
+# Octavo fork only. Every push to main (a merged upstream sync or a fork
+# change) builds Octavo for Apple Silicon Macs and x64 Linux and publishes
 # both as the latest GitHub Release. Installed copies check
-# https://github.com/jakemparker/eliteoffice/releases/latest/download for
+# https://github.com/jakemparker/octavo/releases/latest/download for
 # latest-mac.yml / latest-linux.yml (GenOffice's own updater: on launch and
 # every 4 hours), show the "new version" card and restart into the update.
 # (The file keeps its first name so manual runs keep working.)
@@ -11,7 +11,7 @@ name: Release EliteOffice
 # Run it by hand from the Actions tab with "publish" off to build and check
 # everything without releasing; the packages are then kept as run artifacts.
 #
-# Secrets (see ELITEOFFICE.md):
+# Secrets (see OCTAVO.md):
 #   ELITEOFFICE_SIGN_P12           base64 of the self-signed certificate (.p12)
 #   ELITEOFFICE_SIGN_P12_PASSWORD  its password
 # Every Mac release must be signed with that same certificate: macOS refuses
@@ -35,7 +35,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-eliteoffice-${{ github.ref }}
+  group: release-octavo-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -58,7 +58,7 @@ jobs:
           IFS=. read -r MAJOR MINOR PATCH <<< "${BASE%%-*}"
           VERSION="$MAJOR.$MINOR.$((PATCH * 10000 + GITHUB_RUN_NUMBER))"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "EliteOffice $VERSION (GenOffice $BASE, run $GITHUB_RUN_NUMBER)"
+          echo "Octavo $VERSION (GenOffice $BASE, run $GITHUB_RUN_NUMBER)"
 
   mac:
     needs: version
@@ -98,7 +98,7 @@ jobs:
           P12: ${{ secrets.ELITEOFFICE_SIGN_P12 }}
           P12_PASSWORD: ${{ secrets.ELITEOFFICE_SIGN_P12_PASSWORD }}
         run: |
-          KEYCHAIN="$RUNNER_TEMP/eliteoffice-sign.keychain-db"
+          KEYCHAIN="$RUNNER_TEMP/octavo-sign.keychain-db"
           KEYCHAIN_PASSWORD=$(openssl rand -hex 16)
           echo "$P12" | base64 --decode > "$RUNNER_TEMP/sign.p12"
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
@@ -132,8 +132,8 @@ jobs:
         working-directory: apps/shell
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-          ELITEOFFICE_SIGN_IDENTITY: ${{ env.SIGN_HASH }}
-          ELITEOFFICE_SIGN_KEYCHAIN: ${{ env.SIGN_KEYCHAIN }}
+          OCTAVO_SIGN_IDENTITY: ${{ env.SIGN_HASH }}
+          OCTAVO_SIGN_KEYCHAIN: ${{ env.SIGN_KEYCHAIN }}
           GENOFFICE_UPDATE_URL: ${{ env.FEED_URL }}
         run: npx electron-builder --mac --publish never -c.extraMetadata.version="$VERSION"
 
@@ -141,20 +141,21 @@ jobs:
         working-directory: apps/shell/release
         run: |
           set -euo pipefail
-          APP=mac-arm64/EliteOffice.app
+          APP=mac-arm64/Octavo.app
           codesign --verify --deep --strict "$APP"
           codesign -dvv "$APP" > "$RUNNER_TEMP/codesign.txt" 2>&1
           grep -q "Authority=$SIGN_IDENTITY" "$RUNNER_TEMP/codesign.txt"
+          test -s "$APP/Contents/Resources/Assets.car"
           grep -q "url: $FEED_URL" "$APP/Contents/Resources/app-update.yml"
           grep -q "^version: $VERSION$" latest-mac.yml
           mkdir -p "$RUNNER_TEMP/out"
-          cp "EliteOffice-$VERSION-arm64.dmg" "EliteOffice-$VERSION-arm64-mac.zip" latest-mac.yml "$RUNNER_TEMP/out/"
+          cp "Octavo-$VERSION-arm64.dmg" "Octavo-$VERSION-arm64-mac.zip" latest-mac.yml "$RUNNER_TEMP/out/"
           ls -la "$RUNNER_TEMP/out"
 
       - name: Keep the packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: eliteoffice-mac
+          name: octavo-mac
           path: ${{ runner.temp }}/out/*
           if-no-files-found: error
           retention-days: 14
@@ -205,36 +206,70 @@ jobs:
         run: |
           set -euo pipefail
           ls -la
-          APPIMAGE="EliteOffice-$VERSION.AppImage"
-          DEB="eliteoffice_${VERSION}_amd64.deb"
-          RPM="eliteoffice-$VERSION.x86_64.rpm"
+          APPIMAGE="Octavo-$VERSION.AppImage"
+          DEB="octavo_${VERSION}_amd64.deb"
+          RPM="octavo-$VERSION.x86_64.rpm"
           test -f "$APPIMAGE" && test -f "$DEB" && test -f "$RPM"
           grep -q "^version: $VERSION$" latest-linux.yml
           grep -q "$APPIMAGE" latest-linux.yml
           grep -q "$DEB" latest-linux.yml
-          # the deb installs as its own package under /opt/EliteOffice, with the
+          # the deb installs as its own package under /opt/Octavo, with the
           # update feed baked in and the post-install script pointed at it
           # listings go to files first: grep -q closing a pipe early makes
           # dpkg-deb fail with a write error under pipefail
           dpkg-deb -f "$DEB" Package > "$RUNNER_TEMP/deb-package.txt"
-          grep -qx eliteoffice "$RUNNER_TEMP/deb-package.txt"
+          grep -qx octavo "$RUNNER_TEMP/deb-package.txt"
           dpkg-deb -c "$DEB" > "$RUNNER_TEMP/deb-files.txt"
-          grep -q "./opt/EliteOffice/eliteoffice$" "$RUNNER_TEMP/deb-files.txt"
-          grep -q "./opt/EliteOffice/resources/app-update.yml" "$RUNNER_TEMP/deb-files.txt"
+          grep -q "./opt/Octavo/octavo$" "$RUNNER_TEMP/deb-files.txt"
+          grep -q "./opt/Octavo/resources/app-update.yml" "$RUNNER_TEMP/deb-files.txt"
           mkdir -p "$RUNNER_TEMP/deb" && dpkg-deb -e "$DEB" "$RUNNER_TEMP/deb"
-          grep -q '^app="/opt/EliteOffice"' "$RUNNER_TEMP/deb/postinst"
+          grep -q '^app="/opt/Octavo"' "$RUNNER_TEMP/deb/postinst"
           rpm -qp --queryformat '%{NAME}\n' "$RPM" > "$RUNNER_TEMP/rpm-name.txt"
-          grep -qx eliteoffice "$RUNNER_TEMP/rpm-name.txt"
+          grep -qx octavo "$RUNNER_TEMP/rpm-name.txt"
           mkdir -p "$RUNNER_TEMP/out"
           cp "$APPIMAGE" "$DEB" "$RPM" latest-linux.yml "$RUNNER_TEMP/out/"
 
       - name: Keep the packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: eliteoffice-linux
+          name: octavo-linux
           path: ${{ runner.temp }}/out/*
           if-no-files-found: error
           retention-days: 14
+
+      # Trial runs only: a release must not hang on another registry. 0.15.12 is
+      # the last release under the old name.
+      - name: Check the update from EliteOffice
+        if: github.event_name == 'workflow_dispatch' && !inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          mkdir "$RUNNER_TEMP/old" && cd "$RUNNER_TEMP/old"
+          gh release download v0.15.12 -R "$GITHUB_REPOSITORY" -p '*.deb' -p '*.rpm'
+          sudo apt-get install -y ./eliteoffice_0.15.12_amd64.deb
+          test "$(readlink /usr/bin/genoffice)" = /opt/EliteOffice/resources/cli/genoffice
+          # what the running app does: dpkg -i, then it starts its own old path again
+          sudo dpkg -i "$RUNNER_TEMP/out/octavo_${VERSION}_amd64.deb"
+          ! dpkg -s eliteoffice 2>/dev/null | grep -q '^Status: install ok installed'
+          test "$(readlink -f /opt/EliteOffice/eliteoffice)" = /opt/Octavo/octavo
+          test "$(readlink /usr/bin/genoffice)" = /opt/Octavo/resources/cli/genoffice
+          genoffice --version
+          /opt/EliteOffice/resources/cli/genoffice --version
+          sudo apt-get remove -y octavo
+          test ! -e /opt/EliteOffice && test ! -e /opt/Octavo && test ! -L /usr/bin/genoffice
+          # a first install leaves no trace of the old name
+          sudo dpkg --purge eliteoffice octavo
+          sudo dpkg -i "$RUNNER_TEMP/out/octavo_${VERSION}_amd64.deb"
+          test ! -e /opt/EliteOffice
+          docker run --rm -v "$RUNNER_TEMP:/w" -e VERSION fedora:43 bash -euxc '
+            dnf install -y /w/old/eliteoffice-0.15.12.x86_64.rpm
+            test "$(readlink /usr/bin/genoffice)" = /opt/EliteOffice/resources/cli/genoffice
+            dnf install -y "/w/out/octavo-$VERSION.x86_64.rpm"
+            ! rpm -q eliteoffice
+            test "$(readlink /usr/bin/genoffice)" = /opt/Octavo/resources/cli/genoffice
+            # not run: the command needs Node, which this image lacks
+            test -x "$(readlink -f /usr/bin/genoffice)"'
 
   publish:
     needs: [version, mac, linux]
@@ -246,31 +281,31 @@ jobs:
     steps:
       - name: Collect the packages
         run: |
-          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n eliteoffice-mac -D out
-          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n eliteoffice-linux -D out
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n octavo-mac -D out
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n octavo-linux -D out
           ls -la out
 
       - name: Publish release
         working-directory: out
         run: |
           cat > notes.md <<EOF
-          EliteOffice $VERSION, built from ${GITHUB_SHA:0:9}. Installed copies update themselves.
+          Octavo $VERSION, built from ${GITHUB_SHA:0:9}. Installed copies update themselves.
 
-          **Mac (Apple Silicon):** download \`EliteOffice-$VERSION-arm64.dmg\`, drag EliteOffice to Applications, then right-click it and choose Open the first time (it is signed with the EliteOffice self-signed certificate, not an Apple Developer ID).
+          **Mac (Apple Silicon):** download \`Octavo-$VERSION-arm64.dmg\`, drag Octavo to Applications, then right-click it and choose Open the first time (it is signed with the Octavo self-signed certificate, not an Apple Developer ID).
 
-          **Linux (x64):** \`eliteoffice_${VERSION}_amd64.deb\` for Debian/Ubuntu (\`sudo apt install ./eliteoffice_${VERSION}_amd64.deb\`), \`eliteoffice-$VERSION.x86_64.rpm\` for Fedora/RHEL/openSUSE, or \`EliteOffice-$VERSION.AppImage\` for any distro (\`chmod +x\`, then run it). The deb and AppImage update themselves; the rpm is upgraded by installing the next one.
+          **Linux (x64):** \`octavo_${VERSION}_amd64.deb\` for Debian/Ubuntu (\`sudo apt install ./octavo_${VERSION}_amd64.deb\`), \`octavo-$VERSION.x86_64.rpm\` for Fedora/RHEL/openSUSE, or \`Octavo-$VERSION.AppImage\` for any distro (\`chmod +x\`, then run it). The deb and AppImage update themselves; the rpm is upgraded by installing the next one.
 
           The \`.zip\` and \`latest-*.yml\` files are for the updater.
           EOF
           gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "EliteOffice $VERSION" \
+            --title "Octavo $VERSION" \
             --notes-file notes.md \
             --latest \
-            "EliteOffice-$VERSION-arm64.dmg" \
-            "EliteOffice-$VERSION-arm64-mac.zip" \
+            "Octavo-$VERSION-arm64.dmg" \
+            "Octavo-$VERSION-arm64-mac.zip" \
             latest-mac.yml \
-            "EliteOffice-$VERSION.AppImage" \
-            "eliteoffice_${VERSION}_amd64.deb" \
-            "eliteoffice-$VERSION.x86_64.rpm" \
+            "Octavo-$VERSION.AppImage" \
+            "octavo_${VERSION}_amd64.deb" \
+            "octavo-$VERSION.x86_64.rpm" \
             latest-linux.yml

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { app } from 'electron'
 import { installCliLink } from '@genoffice/cli/install'
 import { writeAppSetting } from './app-settings'
-import { brandHomeDirName } from '@genoffice/electron-utils/brand' // EliteOffice: own state folder
+import { brandHomeDirName } from '@genoffice/electron-utils/brand' // Octavo: own state folder
 
 const SETTING_KEY = 'cliLink'
 

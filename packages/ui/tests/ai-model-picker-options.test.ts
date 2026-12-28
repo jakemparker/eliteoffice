@@ -70,7 +70,7 @@ describe('CLI vendors', () => {
   })
 })
 
-describe('signed-in programs (EliteOffice)', () => {
+describe('signed-in programs (Octavo)', () => {
   const catalogs = () => ({
     'claude-code': {
       status: 'ready' as const,

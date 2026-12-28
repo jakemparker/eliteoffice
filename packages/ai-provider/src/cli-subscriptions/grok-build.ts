@@ -51,7 +51,7 @@ import { createCliTempDir, removeCliTempDir } from './temp-dirs'
 
 const PROVIDER = 'grok-build' as const
 const BUDGET_LABEL = 'grok-build-cli'
-const TEMP_PREFIX = 'eliteoffice-grok-build-'
+const TEMP_PREFIX = 'octavo-grok-build-'
 const PROMPT_FILE = 'prompt.txt'
 const MODEL_LIST_TIMEOUT_MS = 20_000
 const MAX_MODEL_LIST_OUTPUT = 256 * 1024
