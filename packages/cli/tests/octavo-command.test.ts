@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renameCommandInSource } from '../build.mjs'
 
 // The command's new name, as the packaged app has it: branding is off under
 // Vitest, so it is switched on before the modules load.
@@ -123,9 +124,31 @@ describe('the skill under its old name', () => {
     expect(s.uninstallSkill(dir, ledger)).toBe(true)
     expect(readFileSync(old, 'utf-8')).toBe('somebody else’s')
   })
+  it('counts as the current copy while old per-tool ones are cleaned up', async () => {
+    const s = await import('../src/agent-skills')
+    const shared = put(join(dir, '.agents', 'skills', 'genoffice', 'SKILL.md'), 'old text')
+    const entry = {
+      version: '1.0.0',
+      sha256: s.sha256('old text'),
+      at: '',
+      channel: 'app' as const,
+    }
+    expect(s.currentSkillInstalled({ [shared]: entry }, {}, dir)).toBe(true)
+    expect(s.currentSkillInstalled({}, {}, dir)).toBe(false)
+  })
 })
 
 describe('the command', () => {
+  it('is renamed in the messages the bundle prints, not in code or data', () => {
+    expect(
+      renameCommandInSource(
+        "say('run `genoffice docs read <file>`'); const NAME = 'genoffice'; import x from '@genoffice/i18n'; join(dir, 'genoffice.cjs')",
+      ),
+    ).toBe(
+      "say('run `octavo docs read <file>`'); const NAME = 'genoffice'; import x from '@genoffice/i18n'; join(dir, 'genoffice.cjs')",
+    )
+  })
+
   it('names itself octavo, and picks the launcher the folder has', async () => {
     const { runCli } = await import('../src/cli')
     const out: string[] = []

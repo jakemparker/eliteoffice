@@ -56,6 +56,26 @@ const rawText = {
 }
 
 /**
+ * Octavo: the CLI's own messages tell the reader to run `genoffice docs read …`;
+ * the command is `octavo`. Renamed in the source text, so a document or a file
+ * name that holds the word is never touched. Only the command followed by a word,
+ * an option or a value: the name in quotes ('genoffice') is code.
+ */
+export function renameCommandInSource(source) {
+  return source.replace(/(?<![\w@./\\:-])genoffice (?=[a-z<$-])/g, 'octavo ')
+}
+
+const octavoCommand = {
+  name: 'octavo-command',
+  setup(b) {
+    b.onLoad({ filter: /[\\/]packages[\\/]cli[\\/]src[\\/].*\.ts$/ }, async (args) => ({
+      contents: renameCommandInSource(await readFile(args.path, 'utf8')),
+      loader: 'ts',
+    }))
+  },
+}
+
+/**
  * The bundle runs under ELECTRON_RUN_AS_NODE, where `require('electron')` has
  * no module to resolve to. `electron` is external below, so a top-level import
  * anywhere in the dependency graph (a package barrel that re-exports a preload
@@ -111,7 +131,7 @@ async function bundle() {
       '.svg': 'empty',
       '.png': 'empty',
     },
-    plugins: [rawText],
+    plugins: [rawText, octavoCommand],
   })
   const offenders = findElectronRequires(await readFile(CLI_BUNDLE, 'utf8'))
   if (offenders.length > 0) {

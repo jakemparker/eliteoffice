@@ -64,4 +64,21 @@ describe('repointOldCommandLinks', () => {
     expect(readlinkSync(join(other!, 'genoffice'))).toContain('GenOffice.app')
     expect(() => readlinkSync(join(none!, 'genoffice'))).toThrow()
   })
+  it('puts a working one in the next folder when the link needs admin rights', () => {
+    const [locked, free] = ['locked', 'home/bin'].map((d) => join(dir, d))
+    const old = join(dir, 'EliteOffice.app/Contents/Resources/cli/genoffice')
+    const launcher = join(app, 'Contents/Resources/cli/genoffice')
+    mkdirSync(join(launcher, '..'), { recursive: true })
+    writeFileSync(launcher, '')
+    mkdirSync(locked!)
+    symlinkSync(old, join(locked!, 'genoffice'))
+    chmodSync(locked!, 0o500)
+    try {
+      for (let start = 0; start < 2; start++) repointOldCommandLinks(app, [locked!, free!])
+      expect(readlinkSync(join(locked!, 'genoffice'))).toBe(old)
+      expect(readlinkSync(join(free!, 'genoffice'))).toBe(launcher)
+    } finally {
+      chmodSync(locked!, 0o700)
+    }
+  })
 })

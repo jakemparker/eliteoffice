@@ -531,8 +531,12 @@ export function currentSkillInstalled(
 ): boolean {
   const shared = AGENTS.find((a) => a.id === 'agents')
   if (!shared) return false
-  const path = skillFilePath(shared.skills(shared.probe(env, home), env, home))
-  return Boolean(ledger[path]) && existsSync(path)
+  const skillsDir = shared.skills(shared.probe(env, home), env, home)
+  // Octavo: a copy under the old command name works until the next update
+  return [SKILL_NAME, OLD_COMMAND_NAME].some((name) => {
+    const path = skillFilePath(skillsDir, name)
+    return Boolean(ledger[path]) && existsSync(path)
+  })
 }
 
 /** `genoffice/SKILL.md` inside a zip: the layout claude.ai and the desktop apps accept for an uploaded skill. */
