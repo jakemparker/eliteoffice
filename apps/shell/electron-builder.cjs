@@ -1049,6 +1049,12 @@ if ((process.argv || []).some((arg) => /electron-builder/.test(String(arg)))) {
     config,
     join(__dirname, 'build'),
   )
+  // Packaged `genoffice` launchers look for the app binary; point them at
+  // EliteOffice's names so the CLI runs on the bundled runtime without node.
+  require(join(__dirname, 'build', 'eliteoffice-cli.cjs')).applyEliteOfficeCli(
+    config,
+    join(__dirname, '..', '..', 'packages', 'cli', 'bin'),
+  )
 }
 
 if (updateUrl) {

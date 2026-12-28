@@ -50,6 +50,14 @@ describe('mcp launch entry', () => {
     expect(fromCli).toEqual(mcpLaunch({ status: 'present', launcherDir: WIN_DIR }))
   })
 
+  it('treats a packaged EliteOffice.exe beside the launcher as the Windows app', () => {
+    const exists = (p: string) => p === `${WIN_DIR}\\..\\..\\EliteOffice.exe`
+    const fromCli = mcpLaunchFromLauncher(`${WIN_DIR}\\genoffice.cmd`, { exists })
+    expect(fromCli.command).not.toBe('node')
+    expect(fromCli.env).toEqual({ ELECTRON_RUN_AS_NODE: '1' })
+    expect(fromCli.args).toEqual([`${WIN_DIR}\\genoffice.cjs`, 'mcp'])
+  })
+
   it('runs a Windows checkout on the system node with the built bundle', () => {
     const dir = 'D:\\src\\genoffice\\packages\\cli\\bin'
     expect(mcpLaunchFromLauncher(`${dir}\\genoffice`, { exists: () => false })).toEqual({

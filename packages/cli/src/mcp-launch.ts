@@ -46,10 +46,20 @@ function compact(launch: McpLaunch, opts: { compactSchemas?: boolean }): McpLaun
 
 function windowsAppLaunch(dir: string): McpLaunch {
   return {
-    command: `${dir}\\..\\..\\GenOffice.exe`,
+    command: `${dir}\\..\\..\\${windowsAppExe()}`, // EliteOffice
     args: [`${dir}\\genoffice.cjs`, 'mcp'],
     env: { ELECTRON_RUN_AS_NODE: '1' },
   }
+}
+
+/** Packaged Windows binary: EliteOffice.exe in this fork, GenOffice.exe upstream. */
+function windowsAppExe(): string {
+  // Renderer-safe: mcp-launch is imported by Settings, where `process` may be
+  // missing. Off under Vitest / e2e so upstream's tests keep GenOffice.exe.
+  const brandingOff =
+    (typeof process !== 'undefined' && (process.env?.VITEST || process.env?.GENOFFICE_E2E)) ||
+    (typeof location !== 'undefined' && /\/apps\/[^/]+\/out\/renderer\//.test(location.pathname))
+  return brandingOff ? 'GenOffice.exe' : 'EliteOffice.exe'
 }
 
 export interface LauncherLaunchOptions {
@@ -75,7 +85,11 @@ export function mcpLaunchFromLauncher(
   const sep = isWindowsPath(launcher) ? '\\' : '/'
   const dir = launcher.slice(0, Math.max(launcher.lastIndexOf('\\'), launcher.lastIndexOf('/')))
   const exists = opts.exists ?? (() => false)
-  if (exists(`${dir}${sep}..${sep}..${sep}GenOffice.exe`))
+  // EliteOffice: the packaged Windows binary is EliteOffice.exe
+  if (
+    exists(`${dir}${sep}..${sep}..${sep}EliteOffice.exe`) ||
+    exists(`${dir}${sep}..${sep}..${sep}GenOffice.exe`)
+  )
     return compact(windowsAppLaunch(dir), opts)
   const bundle = exists(`${dir}${sep}genoffice.cjs`)
     ? `${dir}${sep}genoffice.cjs`

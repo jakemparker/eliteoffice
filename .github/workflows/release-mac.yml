@@ -221,6 +221,11 @@ jobs:
           dpkg-deb -c "$DEB" > "$RUNNER_TEMP/deb-files.txt"
           grep -q "./opt/EliteOffice/eliteoffice$" "$RUNNER_TEMP/deb-files.txt"
           grep -q "./opt/EliteOffice/resources/app-update.yml" "$RUNNER_TEMP/deb-files.txt"
+          # the packaged CLI must start the EliteOffice binary, not look for
+          # upstream's `genoffice` executable and fall back to a system node
+          dpkg-deb --fsys-tarfile "$DEB" | tar -xO ./opt/EliteOffice/resources/cli/genoffice > "$RUNNER_TEMP/deb-cli-launcher.txt"
+          grep -q '\.\./\.\./eliteoffice' "$RUNNER_TEMP/deb-cli-launcher.txt"
+          grep -q 'MacOS/EliteOffice' "$RUNNER_TEMP/deb-cli-launcher.txt"
           mkdir -p "$RUNNER_TEMP/deb" && dpkg-deb -e "$DEB" "$RUNNER_TEMP/deb"
           grep -q '^app="/opt/EliteOffice"' "$RUNNER_TEMP/deb/postinst"
           rpm -qp --queryformat '%{NAME}\n' "$RPM" > "$RUNNER_TEMP/rpm-name.txt"
