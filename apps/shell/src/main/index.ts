@@ -148,6 +148,7 @@ import {
 import { startControlServer, type ControlServer } from './control-server'
 import { controlHandler, gotoTabTarget, parseOpenPage } from './control-handlers'
 import { installCliLinkBestEffort } from './cli-link'
+import { repointOldAppPath } from './old-app-path' // Octavo
 import { createDefaultAppService, execFileRunner } from './default-app'
 import { registerIntegrationsIpc } from './integrations-ipc'
 import { makeUserCliRunner, registerUserSkillsIpc } from './user-cli'
@@ -8428,6 +8429,9 @@ app.whenReady().then(async () => {
   }
   // off the startup path: a symlink / registry write nobody is waiting for
   setTimeout(() => installCliLinkBestEffort(APP_SETTINGS_PATH()), 3000)
+  // Octavo: assistants' entries that still name EliteOffice.app
+  if (app.isPackaged && process.platform === 'darwin')
+    setTimeout(() => repointOldAppPath(join(process.resourcesPath, '..', '..')), 3000)
   initAnalytics()
   setGskAppId(
     resolveGskAppId(

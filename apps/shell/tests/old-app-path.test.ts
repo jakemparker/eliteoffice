@@ -1,0 +1,44 @@
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { repointOldAppPath } from '../src/main/old-app-path'
+
+let dir: string
+let app: string
+let file: string
+const entry = (bundle: string) =>
+  `{ "other":1, "mcpServers": {"genoffice":{"command":"${dir}/${bundle}/Contents/Resources/cli/genoffice"},"x":{"command":"/opt/EliteOffice.app/Contents/x"}}}`
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'old-app-'))
+  app = join(dir, 'Octavo.app')
+  file = join(dir, 'config.json')
+  mkdirSync(app)
+  writeFileSync(file, entry('EliteOffice.app'))
+  chmodSync(file, 0o600)
+})
+afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+describe('repointOldAppPath', () => {
+  it('changes only paths into the renamed app, once', () => {
+    expect(repointOldAppPath(app, [file, null, join(dir, 'missing.toml')])).toEqual([file])
+    expect(readFileSync(file, 'utf-8')).toBe(entry('Octavo.app'))
+    expect(statSync(file).mode & 0o777).toBe(0o600)
+    expect(repointOldAppPath(app, [file])).toEqual([])
+  })
+
+  it('leaves the entry alone while the old app is still there', () => {
+    mkdirSync(join(dir, 'EliteOffice.app'))
+    expect(repointOldAppPath(app, [file])).toEqual([])
+    expect(readFileSync(file, 'utf-8')).toBe(entry('EliteOffice.app'))
+  })
+})

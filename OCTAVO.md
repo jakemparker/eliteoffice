@@ -89,11 +89,14 @@ only accept an update that has the same app ID and certificate.
 
 - app ID `com.jakemparker.eliteoffice` (`apps/shell/electron-builder.cjs`)
 - the certificate "EliteOffice Self-Signed" and the two `ELITEOFFICE_SIGN_…` repository secrets
-- an app that updated itself stays `/Applications/EliteOffice.app` until it is installed from a dmg again
 
 At its first start Octavo moves the settings folders to the new name and leaves links at the old paths
 (`packages/electron-utils/src/adopt-old-folder.ts`). `~/Documents/EliteOffice` is never moved: it stays the
 default save folder where it exists. The Linux packages replace the `eliteoffice` package.
+
+The macOS updater renames `EliteOffice.app` to `Octavo.app`. At its next start Octavo points the `genoffice`
+command and the entries in Claude Code, Codex and other assistants at the new path
+(`apps/shell/src/main/old-app-path.ts`).
 
 Never create a new repository called `eliteoffice` in this account: installed copies look for updates at the
 old address, which GitHub redirects here only while that name is unused.
