@@ -2777,9 +2777,7 @@ export function App({
     // gives up after 30s, and on slow dev cold starts Univer mounts later than
     // that — the tab would strand as a blank in-memory workbook (no save, no
     // shapes) with the queued file silently never opened.
-    void window.desktopApi?.hasQueuedWorkbook?.().then((queued) => {
-      if (queued) void handleInspectWorkbook()
-    })
+    openQueuedWorkbook()
     // Univer 0.25.1 also badges text parseable as date/time, phone numbers, and
     // other long numeric identifiers with "Number stored as text". Those values
     // should remain text, so clear the view type before the built-in marker
@@ -6554,6 +6552,14 @@ export function App({
     if (editor && document.activeElement !== editor) editor.focus()
   }
 
+  /// Opens the workbook the shell queued for this tab, if it still waits. With
+  /// nothing queued the open would ask for a file, so a late nudge stops here.
+  function openQueuedWorkbook(): void {
+    void window.desktopApi?.hasQueuedWorkbook?.().then((queued) => {
+      if (queued) void handleInspectWorkbook()
+    })
+  }
+
   async function handleInspectWorkbook(): Promise<void> {
     if (workbookOpeningRef.current) return
     workbookOpeningRef.current = true
@@ -6723,6 +6729,10 @@ export function App({
   }
 
   menuActionRef.current = (action) => {
+    if (action === 'open-queued') {
+      openQueuedWorkbook()
+      return
+    }
     if (action !== 'open' && (openingWorkbook || workbookOpeningRef.current)) return
     if (action === 'open') {
       void handleInspectWorkbook()

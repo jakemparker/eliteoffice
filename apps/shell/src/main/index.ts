@@ -5583,13 +5583,17 @@ async function newPdfTab(): Promise<void> {
  * reaches the active tab, so it gates on that tab's own queue entry —
  * background tabs from a multi-select Open pull their path themselves via the
  * renderer's has-queued-workbook poll.
+ *
+ * Not the File menu's 'open': a nudge can reach the renderer after it has
+ * already opened the file, and 'open' would then put up a file dialog nobody
+ * asked for, with the opening screen over the workbook until it is answered.
  */
 let workbookNudgeTimer: ReturnType<typeof setInterval> | null = null
 
 function startQueuedWorkbookNudge(): void {
   if (workbookNudgeTimer) clearInterval(workbookNudgeTimer)
   const startedAt = Date.now()
-  sendSheetsMenuAction('open')
+  sendSheetsMenuAction('open-queued')
   workbookNudgeTimer = setInterval(() => {
     if (
       !hasActiveQueuedWorkbook() ||
@@ -5600,7 +5604,7 @@ function startQueuedWorkbookNudge(): void {
       workbookNudgeTimer = null
       return
     }
-    sendSheetsMenuAction('open')
+    sendSheetsMenuAction('open-queued')
   }, 700)
 }
 
