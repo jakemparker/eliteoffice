@@ -47,6 +47,7 @@
     "./genspark-panel.css": "./src/genspark-panel.css",
     "./ai-ask-popover.css": "./src/ai-ask-popover.css",
     "./ai-composer.css": "./src/ai-composer.css",
+    "./reply-style.css": "./src/reply-style.css",
     "./ai-model-picker.css": "./src/ai-model-picker.css",
     "./ai-skills.css": "./src/ai-skills.css"
   },

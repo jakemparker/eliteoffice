@@ -2744,8 +2744,10 @@ html[dir='rtl'] .quick-title-row {
   color: var(--color-text-tertiary);
 }
 .kb-ask .ai-input-footer {
+  container: ai-input-footer / inline-size; /* EliteOffice: for reply-style.css */
   display: flex;
   align-items: center;
+  gap: 8px;
   padding: 4px 8px 8px 10px;
 }
 .kb-ask .ai-send-btn {
