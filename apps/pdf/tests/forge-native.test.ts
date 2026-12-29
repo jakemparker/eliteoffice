@@ -48,56 +48,63 @@ describe('native PKCS#12 key derivation', () => {
     ).toThrow(/iteration/)
   })
 
-  it('reads a 600 000-iteration PBES2 bundle through the native derivation', async () => {
-    const { execFileSync } = await import('node:child_process')
-    let p12: Buffer
-    try {
-      const dir = (await import('node:fs')).mkdtempSync(
-        (await import('node:path')).join((await import('node:os')).tmpdir(), 'iter-'),
+  // 1 500 000 is above forge's default limit, which would refuse the file
+  it.each(['600000', '1500000'])(
+    'reads a PBES2 bundle with %s iterations',
+    async (iterations) => {
+      const { execFileSync } = await import('node:child_process')
+      let p12: Buffer
+      try {
+        const dir = (await import('node:fs')).mkdtempSync(
+          (await import('node:path')).join((await import('node:os')).tmpdir(), 'iter-'),
+        )
+        const run = (file: string, args: string[]) =>
+          execFileSync(file, args, { cwd: dir, stdio: 'pipe' })
+        run('openssl', [
+          'req',
+          '-x509',
+          '-newkey',
+          'rsa:2048',
+          '-nodes',
+          '-keyout',
+          'k.pem',
+          '-out',
+          'c.pem',
+          '-days',
+          '2',
+          '-subj',
+          '/CN=iter',
+        ])
+        run('openssl', [
+          'pkcs12',
+          '-export',
+          '-inkey',
+          'k.pem',
+          '-in',
+          'c.pem',
+          '-out',
+          'a.p12',
+          '-passout',
+          'pass:pw',
+          '-iter',
+          iterations,
+          '-macalg',
+          'sha256',
+        ])
+        p12 = (await import('node:fs')).readFileSync((await import('node:path')).join(dir, 'a.p12'))
+      } catch {
+        return // no openssl on this machine; the equivalence tests above carry the guarantee
+      }
+      const { loadCertificate } = await import('../src/main/pdf-sign')
+      expect(loadCertificate(p12, 'pw').certificate.subject.getField('CN').value).toBe('iter')
+      // Wall-clock limits flake under load; what matters is that forge no longer uses its JS loop
+      expect(
+        (forge.pki as unknown as { pbe: { generatePkcs12Key: unknown } }).pbe.generatePkcs12Key,
+      ).toBe(nativePkcs12Key)
+      expect((forge.pkcs12 as unknown as { generateKey: unknown }).generateKey).toBe(
+        nativePkcs12Key,
       )
-      const run = (file: string, args: string[]) =>
-        execFileSync(file, args, { cwd: dir, stdio: 'pipe' })
-      run('openssl', [
-        'req',
-        '-x509',
-        '-newkey',
-        'rsa:2048',
-        '-nodes',
-        '-keyout',
-        'k.pem',
-        '-out',
-        'c.pem',
-        '-days',
-        '2',
-        '-subj',
-        '/CN=iter',
-      ])
-      run('openssl', [
-        'pkcs12',
-        '-export',
-        '-inkey',
-        'k.pem',
-        '-in',
-        'c.pem',
-        '-out',
-        'a.p12',
-        '-passout',
-        'pass:pw',
-        '-iter',
-        '600000',
-        '-macalg',
-        'sha256',
-      ])
-      p12 = (await import('node:fs')).readFileSync((await import('node:path')).join(dir, 'a.p12'))
-    } catch {
-      return // no openssl on this machine; the equivalence tests above carry the guarantee
-    }
-    const { loadCertificate } = await import('../src/main/pdf-sign')
-    expect(loadCertificate(p12, 'pw').certificate.subject.getField('CN').value).toBe('iter')
-    // Wall-clock limits flake under load; what matters is that forge no longer uses its JS loop
-    expect(
-      (forge.pki as unknown as { pbe: { generatePkcs12Key: unknown } }).pbe.generatePkcs12Key,
-    ).toBe(nativePkcs12Key)
-    expect((forge.pkcs12 as unknown as { generateKey: unknown }).generateKey).toBe(nativePkcs12Key)
-  }, 30_000)
+    },
+    30_000,
+  )
 })
