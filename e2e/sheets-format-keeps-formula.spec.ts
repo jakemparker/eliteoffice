@@ -86,7 +86,9 @@ test('sheets: a formula cell goes on calculating after it was formatted', async 
     await sheets.locator('button[aria-label="Bold"]').first().click()
     await cells('select', 3)
     await cells('type over', 3)
-    await sheets.keyboard.press('Control+z')
+    // The Bold button keeps the keyboard for a moment; undo pressed there never reaches the grid.
+    await sheets.waitForFunction(() => document.activeElement?.tagName !== 'BUTTON')
+    await sheets.keyboard.press('ControlOrMeta+z')
     await expect.poll(look, { timeout: 10_000 }).toEqual(formulas(1))
 
     // The area is loaded again after this.
