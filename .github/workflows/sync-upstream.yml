@@ -1,8 +1,10 @@
 name: Sync upstream GenOffice
 
-# Octavo fork only. Once a week (and on demand) merge the latest
+# Octavo fork only. Once a day (and on demand) merge the latest
 # genspark-ai/genoffice main into a sync branch and open a PR against main, so
 # every upstream feature lands here with the subscription sign-in additions kept.
+# While an earlier sync PR is still open the run does nothing: merge or close it
+# first, and the next run picks up everything since.
 #
 # Token: set a repository secret SYNC_TOKEN (fine-grained PAT on this repo with
 # Contents, Pull requests, Issues and Workflows: read/write). Without it the job
@@ -12,7 +14,7 @@ name: Sync upstream GenOffice
 
 on:
   schedule:
-    - cron: '17 9 * * 1' # Mondays 09:17 UTC
+    - cron: '17 9 * * *' # daily 09:17 UTC
   workflow_dispatch:
 
 permissions:
@@ -53,6 +55,14 @@ jobs:
           if git merge-base --is-ancestor "$UP_SHA" HEAD; then
             echo "main already contains upstream ${UP_SHA:0:9}; nothing to do."
             echo "result=up-to-date" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          OPEN=$(gh pr list --state open --base main --limit 100 --json url,headRefName \
+            --jq '[.[] | select(.headRefName | startswith("sync/upstream-")) | .url] | join(" ")')
+          if [ -n "$OPEN" ]; then
+            echo "::notice::An earlier sync PR is still open: $OPEN. Merge or close it, then the next run continues."
+            echo "result=waiting" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
