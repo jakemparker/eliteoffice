@@ -1,5 +1,5 @@
 import { OPENABLE_FAMILIES } from '@genoffice/electron-utils/openable-files'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import type {
   DragEvent as ReactDragEvent,
@@ -32,11 +32,14 @@ import { visiblePageCount } from './counts'
 import { useI18n } from './locale'
 import type { I18n, StringKey } from './locale'
 import { ConfirmDialog } from './ConfirmDialog'
-import { SettingsModal } from './SettingsModal'
 import type { SettingsTarget } from './SettingsModal'
-import { skillUpdateDue } from './IntegrationsPane'
+import { skillUpdateDue } from './skill-update'
 import { onFilesChanged } from './file-events'
 import { PersonIcon } from './PersonIcon'
+
+const SettingsModal = lazy(() =>
+  import('./SettingsModal').then((m) => ({ default: m.SettingsModal })),
+)
 
 import type { ProjectApi } from '@genoffice/project-store'
 
@@ -942,26 +945,28 @@ function AccountEntry({
   return (
     <div className="account-entry">
       {settingsOpen && (
-        <SettingsModal
-          status={status}
-          loggingOut={loggingOut}
-          loginWaiting={waiting}
-          loginUrl={authUrl}
-          urlCopied={urlCopied}
-          loginErrorText={errorText}
-          onOpenLoginUrl={openLoginUrl}
-          onCopyLoginUrl={copyLoginUrl}
-          onClose={() => setSettingsOpen(false)}
-          onFileSearchChange={onFileSearchSettingsChange}
-          onLogin={() => {
-            setSettingsOpen(false)
-            startLogin()
-          }}
-          onLogout={() => setConfirmSignOut(true)}
-          skillUpdateDue={skillUpdate}
-          onSkillUpdateDue={setSkillUpdate}
-          target={target}
-        />
+        <Suspense fallback={null}>
+          <SettingsModal
+            status={status}
+            loggingOut={loggingOut}
+            loginWaiting={waiting}
+            loginUrl={authUrl}
+            urlCopied={urlCopied}
+            loginErrorText={errorText}
+            onOpenLoginUrl={openLoginUrl}
+            onCopyLoginUrl={copyLoginUrl}
+            onClose={() => setSettingsOpen(false)}
+            onFileSearchChange={onFileSearchSettingsChange}
+            onLogin={() => {
+              setSettingsOpen(false)
+              startLogin()
+            }}
+            onLogout={() => setConfirmSignOut(true)}
+            skillUpdateDue={skillUpdate}
+            onSkillUpdateDue={setSkillUpdate}
+            target={target}
+          />
+        </Suspense>
       )}
       {confirmSignOut && (
         <ConfirmDialog

@@ -306,6 +306,8 @@ test.describe('sheets: Select All of the Edit menu', () => {
       await select(page, 'My Sheet', 'J20')
       await page.keyboard.type('abc', { delay: 30 })
       await menuSelectAll(launched)
+      // The menu's message takes a moment; an x typed before it lands is added to the text.
+      await page.waitForTimeout(400)
       await page.keyboard.type('x', { delay: 30 })
       await page.keyboard.press('Enter')
       await expect.poll(() => value(page, 'J20')).toBe('x')
