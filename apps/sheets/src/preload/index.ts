@@ -689,6 +689,7 @@ const desktopApi: DesktopApi = {
     const listener = (_event: unknown, action: unknown): void => {
       if (
         action === 'open' ||
+        action === 'open-queued' ||
         action === 'save' ||
         action === 'save-as' ||
         action === 'name-with-ai' ||

@@ -59,13 +59,28 @@ async function buildWorkbook(): Promise<Buffer> {
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' })
 }
 
+interface Facade {
+  getActiveWorkbook(): {
+    getActiveSheet(): { getRange(a1: string): { getValue(): unknown } }
+  } | null
+}
+
 async function waitForWorkbook(page: Page): Promise<void> {
   await page.waitForFunction(() => document.body.textContent?.includes('Fruit'), undefined, {
     timeout: 30_000,
   })
-  await page.waitForFunction(() => document.body.textContent?.includes('fully loaded'), undefined, {
-    timeout: 60_000,
-  })
+  // the cells, not the "fully loaded" message: it only shows for a frame or two
+  await page.waitForFunction(
+    () => {
+      const debug = (window as unknown as { __genofficeDebug?: { univerAPI: Facade } })
+        .__genofficeDebug
+      const sheet = debug?.univerAPI.getActiveWorkbook()?.getActiveSheet()
+      return sheet?.getRange('A6').getValue() === 'apple'
+    },
+    undefined,
+    { timeout: 60_000 },
+  )
+  await expect(page.locator('.workbook-opening-screen')).toHaveCount(0, { timeout: 30_000 })
   await page.waitForTimeout(1_000)
 }
 

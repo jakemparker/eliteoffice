@@ -3904,6 +3904,8 @@ export interface DesktopApi {
 
 export type MenuAction =
   | 'open'
+  /// The shell's nudge: open the workbook it queued for this tab, if it still waits.
+  | 'open-queued'
   | 'save'
   | 'save-as'
   | 'name-with-ai'
