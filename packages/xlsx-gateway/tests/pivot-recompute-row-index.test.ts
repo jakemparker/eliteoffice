@@ -2,9 +2,9 @@
  * recomputePivotData reads each axis value once and lets every output cell
  * visit only its own source rows, instead of filtering all rows per cell.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { recomputePivotData } from '../src/domain/pivot-engine'
+import { growPivotDefinition, recomputePivotData } from '../src/domain/pivot-engine'
 import type { PivotDefinition, PivotLayoutLine } from '../src/gateway/xlsx-pivot'
 
 type Cell = string | number
@@ -69,6 +69,28 @@ describe('recomputePivotData row index', () => {
     expect(reads).toBe(400 * 6)
   })
 
+  it('refreshes a top filter without scanning the source once per member', () => {
+    const names = Array.from({ length: 50 }, (_, i) => `Item ${i}`)
+    const base = pivot([names], {
+      rowFields: [0],
+      colFields: [],
+      rowLines: names.map((_, i) => line(i)),
+      colLines: [grand],
+    })
+    const rows = names.map((name, i) => [name, i + 1])
+    const read = vi.fn(() => names[0])
+    Object.defineProperty(rows[0]!, 0, { get: read })
+    const { definition } = growPivotDefinition(
+      { ...base, filters: [{ kind: 'value', field: 0, dataField: 0, op: 'top', count: 2 }] },
+      [['F0', 'F1'], ...rows, ['item 0', 48]],
+    )
+    // Item 0 ties Item 48 and wins by display order.
+    expect(definition.fieldItems[0]?.filter((item) => !item.hidden).map((item) => item.x)).toEqual([
+      0, 49,
+    ])
+    expect(read.mock.calls.length).toBeLessThan(10)
+  })
+
   it('keeps members apart whose text looks like a joined key', () => {
     const first = ['a', 'a;1=s:b', '1,2', '1']
     const second = ['b;1=s:c', 'c', '3', '2,3']
@@ -97,6 +119,28 @@ describe('recomputePivotData row index', () => {
       [100, 105],
       [1000, 1005],
     ])
+  })
+
+  it('ranks ties in both directions without counting empty members', () => {
+    const names = ['A', 'B', 'C', 'D', 'E', 'F']
+    const source: Cell[][] = [
+      ['F0', 'F1'],
+      ['A', 20],
+      ['B', -2],
+      ['D', 3],
+      ['E', 3],
+      ['F', 20],
+    ]
+    const layout = {
+      rowFields: [0],
+      colFields: [],
+      rowLines: names.map((_, i) => line(i)),
+      colLines: [grand],
+    }
+    const rank = (showDataAs: 'rankAscending' | 'rankDescending') =>
+      recomputePivotData(pivot([names], layout, { showDataAs, baseField: 0 }), source).data.flat()
+    expect(rank('rankAscending')).toEqual([4, 1, null, 2, 2, 4])
+    expect(rank('rankDescending')).toEqual([1, 5, null, 3, 3, 1])
   })
 
   it('adds the values of a cell in source order', () => {
