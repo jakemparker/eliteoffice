@@ -96,7 +96,12 @@ let installed = false
 export function useNativePkcs12Crypto(): void {
   if (installed) return
   installed = true
-  const pbe = (forge.pki as unknown as { pbe: { generatePkcs12Key: Pkcs12KeyFn } }).pbe
+  const pbe = (
+    forge.pki as unknown as { pbe: { generatePkcs12Key: Pkcs12KeyFn; maxIterations: number } }
+  ).pbe
+  // forge's own limit (1 000 000) suits its slow loop; past it, it reports a MAC error that
+  // reads as a wrong password
+  pbe.maxIterations = MAX_ITERATIONS
   const pkcs12 = forge.pkcs12 as unknown as { generateKey: Pkcs12KeyFn }
   pbe.generatePkcs12Key = nativePkcs12Key
   pkcs12.generateKey = nativePkcs12Key
