@@ -2391,6 +2391,7 @@ export function setSheetsWorkbookOpenedHook(
 export function sendSheetsMenuAction(
   action:
     | 'open'
+    | 'open-queued'
     | 'save'
     | 'save-as'
     | 'name-with-ai'
@@ -2406,7 +2407,7 @@ export function sendSheetsMenuAction(
 
 /** An already-mounted renderer polled for its queued workbook before one existed. */
 export function nudgeQueuedWorkbook(contents: WebContents): void {
-  contents.send(IPC_CHANNELS.menuAction, 'open')
+  contents.send(IPC_CHANNELS.menuAction, 'open-queued')
 }
 
 // ---- AI settings persistence (main process avoids renderer CORS for the chat/stream proxy) ----

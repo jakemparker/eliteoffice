@@ -3,7 +3,7 @@ import { execSync } from 'node:child_process'
 import { copyFile, mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { launchShell, closeAndSaveVideo, waitForPageWithUrl, screenshotPath } from './helpers'
 import { cellCentre } from './sheets-grid'
 
@@ -68,6 +68,19 @@ async function insertIconPicture(sheets: Page): Promise<void> {
   await expect(sheets.locator('.xlsx-image')).toBeVisible({ timeout: 15_000 })
 }
 
+type Box = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>
+
+/** The picture's box. A refresh of the sheet's pictures takes the overlay down
+ * and puts it back, so it can have none for a moment. */
+async function settledBox(target: Locator): Promise<Box> {
+  let box: Box | null = null
+  await expect(async () => {
+    box = await target.boundingBox({ timeout: 1_000 })
+    expect(box).not.toBeNull()
+  }).toPass({ timeout: 10_000 })
+  return box as unknown as Box
+}
+
 test.describe('sheets: picture in cell', () => {
   test('embeds floating pictures, previews them, and round-trips Excel rich values', async () => {
     const scratch = await mkdtemp(join(tmpdir(), 'genoffice-cell-image-e2e-'))
@@ -115,8 +128,7 @@ test.describe('sheets: picture in cell', () => {
       await sheets.screenshot({ path: screenshotPath('cell-image-embedded') })
 
       // Double-click opens the zoomable viewer; Escape closes it.
-      const box = await cellImage.boundingBox()
-      if (!box) throw new Error('cell picture overlay has no box')
+      const box = await settledBox(cellImage)
       await sheets.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2)
       const viewer = sheets.getByRole('dialog', { name: 'Image viewer' })
       await expect(viewer).toBeVisible({ timeout: 10_000 })
@@ -362,12 +374,11 @@ test.describe('sheets: picture in cell', () => {
       const picture = sheets.locator('.xlsx-image')
       const cellImage = sheets.locator('.xlsx-cell-image')
       await expect(cellImage).toHaveCount(1, { timeout: 15_000 })
-      const before = await cellImage.boundingBox()
+      const before = await settledBox(cellImage)
       await sheets.screenshot({ path: screenshotPath('sheets-cell-image-before-float') })
 
       const convert = async (): Promise<void> => {
-        const box = await cellImage.boundingBox()
-        if (!box) throw new Error('cell picture not shown')
+        const box = await settledBox(cellImage)
         const centre = [box.x + box.width / 2, box.y + box.height / 2] as const
         await sheets.mouse.click(...centre)
         await expect(sheets.locator('[data-u-comp="defined-name"] input')).toHaveValue('A1')
