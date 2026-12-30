@@ -72,6 +72,8 @@ function cleanUp() {
     }
   }
 }
+// a crash must not leave the signing key behind either; every step is synchronous
+process.on('exit', cleanUp)
 for (const [signal, code] of [
   ['SIGINT', 130],
   ['SIGTERM', 143],
@@ -106,6 +108,10 @@ function run(log, command, args, options = {}) {
     children.add(child)
     child.stdout.pipe(out, { end: false })
     child.stderr.pipe(out, { end: false })
+    out.on('error', (error) => {
+      child.kill('SIGTERM')
+      reject(new Stop(`The log could not be written: ${error.message}`))
+    })
     child.on('error', reject)
     child.on('close', (code) => {
       children.delete(child)
