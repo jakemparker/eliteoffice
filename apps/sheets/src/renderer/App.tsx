@@ -69,7 +69,6 @@ import {
   lazySheetMeta,
   lazySheetScreenExtent,
   pendingEditsForClose,
-  type ActiveCellEditor,
   type ActiveWorkbook,
   type LazyWorkbookState,
   type UniverRuntime,
@@ -108,6 +107,7 @@ import {
   type AiTokenUsageView,
   type AiScopeQuoteData,
   aiReplyStyleSuffix,
+  isWriteRefused,
 } from '@genoffice/ui'
 
 import {
@@ -135,6 +135,7 @@ import {
 import { FormulaExecutedStateType } from '@univerjs/engine-formula'
 import { FindReplaceController, IFindReplaceService } from '@univerjs/find-replace'
 import { SheetsSelectionsService } from '@univerjs/sheets'
+import { ISheetClipboardService } from '@univerjs/sheets-ui'
 import { ILayoutService } from '@univerjs/ui'
 import { UniverSheetsConditionalFormattingPreset } from '@univerjs/preset-sheets-conditional-formatting'
 import UniverPresetSheetsConditionalFormattingEnUS from '@univerjs/preset-sheets-conditional-formatting/locales/en-US'
@@ -206,13 +207,8 @@ import { cfRuleUnsaveableReason, iconSetSaveable } from '@genoffice/xlsx-gateway
 import type { SheetRedactionState } from '@genoffice/xlsx-gateway/gateway/xlsx-redaction'
 import { statesOnScreen } from './redact-marks-shift'
 import { installLazyFindBridge } from './lazy-find'
-import { fullLoadInFlight, startFullLoad, startProgressiveFullLoad } from './full-load'
-import {
-  autoFullLoadsAtOpen,
-  opensInFormulaMode,
-  progressiveFullLoadMode,
-  workbookCellCounts,
-} from './load-budget'
+import { createProgressiveLoadScheduler, fullLoadInFlight, startFullLoad } from './full-load'
+import { autoFullLoadsAtOpen, opensInFormulaMode, workbookCellCounts } from './load-budget'
 import { installReplaceAutoSearch } from './replace-autosearch'
 import { FindReplacePanel } from './FindReplacePanel'
 import { SpellingDialog } from './SpellingDialog'
@@ -552,6 +548,7 @@ import {
 import { threadPane, threadStore } from './threaded-comments'
 import { ThreadHoverCard, ThreadedCommentsPane } from './ThreadedCommentsPane'
 import { NotePictureHoverCard, NotePicturesPane } from './NotePicturesPane'
+import { PictureFormatPane } from './PictureFormatPane'
 import { installNotePopupCard, type NotePopupCard } from './note-hover-card'
 import { collectNotePictures, type NotePicture, type PendingNotePicture } from './note-pictures'
 import { handleRemoveNotePicture } from './note-picture-actions'
@@ -570,6 +567,7 @@ import { installNumberFormatFix } from './numfmt-fix'
 import { installDateFunctions } from './date-functions'
 import { installDefinedNameCacheFix } from './defined-name-cache'
 import { installEmptyArgumentFix } from './empty-arguments'
+import { installEmptyTextFix } from './empty-text'
 import { installIfsEmptySetFix } from './ifs-empty-set'
 import { installRunningTotals } from './running-totals'
 import { installExcel365Aggregators } from './excel-365-aggregators'
@@ -577,6 +575,7 @@ import { installExcel365Functions } from './excel-365-functions'
 import { installEmptyMaxArgumentFix } from './empty-max-argument'
 import { installFailedFormulaFix } from './failed-formula'
 import { installFormulaLocaleCoercion } from './formula-locale-coercion'
+import { installBondFix } from './bond-functions'
 import { installCouponFix } from './coupon-functions'
 import { installCriteriaCompareCacheFix } from './criteria-compare-cache'
 import { installRangeAggregateCache } from './range-aggregate-cache'
@@ -586,6 +585,7 @@ import { installLargeSamples } from './large-samples'
 import { installRateFallback } from './rate-function'
 import { installYearfracFix } from './yearfrac-function'
 import { installAccrintFix } from './accrint-function'
+import { installOddPeriodFix } from './odd-period-functions'
 import { installLookupArrayVectorFix } from './lookup-vector'
 import { installOffsetFix } from './offset-function'
 import {
@@ -619,7 +619,15 @@ import {
   type SaveContext,
   type SaveOutcome,
 } from './save-actions'
-import { reannounceSelections, type WorkbookView } from './save-view-carry'
+import {
+  captureWorkbookView,
+  installScrollStates,
+  reannounceSelections,
+  scrollsBeforeRendered,
+  type WorkbookView,
+} from './save-view-carry'
+import { workbookViewFromFile } from './sheet-view-position'
+import { cellEditorInPlace } from './cell-edit-commit'
 import {
   applyChartEdit as applyChartEditImpl,
   applyShapeEdit as applyShapeEditImpl,
@@ -695,7 +703,11 @@ import { IconsDialog } from './IconsDialog'
 import { RecommendedChartsDialog } from './RecommendedChartsDialog'
 import { menuHistoryTarget } from './global-shortcuts'
 import { runMenuSelectAll } from './menu-select-all'
-import { installPictureTransfer } from './picture-paste'
+import {
+  installEnginePicturePaste,
+  installPictureTransfer,
+  type EngineFilePaste,
+} from './picture-paste'
 import { installCellImageClear } from './cell-image-clear'
 import { cellHoldsPicture } from './cell-image-float'
 import { installCellImageEditGuard, installCellImagePreview } from './cell-image-preview'
@@ -743,6 +755,8 @@ import {
   setChartDialogListener,
   rereadChartCells,
   setVisualCommandListener,
+  subscribeVisualFrames,
+  visualFramesEpoch,
   setVisualSelectionListener,
   subscribeChartElementSelection,
   type ChartDialogKind,
@@ -1127,6 +1141,9 @@ export function App({
     kind: VisualDialogKind
     visualId: string
   } | null>(null)
+  /// The picture in the Format Picture pane; the pane stays open until it is closed.
+  const [picturePaneId, setPicturePaneId] = useState<string | null>(null)
+  useSyncExternalStore(subscribeVisualFrames, visualFramesEpoch)
   /// Data URL of the cell picture opened in the full-size viewer, if any.
   const [viewImage, setViewImage] = useState<string | null>(null)
   const visualCommandRef = useRef<(command: string, visualId: string) => void>(() => undefined)
@@ -1263,9 +1280,7 @@ export function App({
   const mcpSheetHandlersRef = useRef<McpSheetHandlers | null>(null)
   const closeSaveRef = useRef<() => Promise<void>>(() => Promise.resolve())
   const commitActiveEditor = useCallback(async (): Promise<boolean> => {
-    const editor = univerRef.current?.univerAPI.getActiveWorkbook() as
-      ActiveCellEditor | null | undefined
-    return commitActiveCellEditor(editor).catch(() => false)
+    return commitActiveCellEditor(cellEditorInPlace(univerRef.current)).catch(() => false)
   }, [])
   const refreshSelectionFormatRef = useRef<() => void>(() => {})
   const refreshFilterEchoRef = useRef<() => void>(() => {})
@@ -1535,6 +1550,7 @@ export function App({
       resyncChart: (state, editKey) => queueChartRefResync(visualSyncContext(), state, editKey),
       refreshCellImages,
       viewImage: setViewImage,
+      openPicturePane: setPicturePaneId,
     }
   }
   visualCommandRef.current = (command, visualId) =>
@@ -1670,6 +1686,14 @@ export function App({
       setVisualCommandListener(null)
     }
   }, [])
+
+  // The picture pane goes with the selection to another picture, and gives way to other objects.
+  useEffect(() => {
+    if (!selectedVisual) return
+    setPicturePaneId((open) =>
+      open === null || selectedVisual.kind !== 'image' ? null : selectedVisual.id,
+    )
+  }, [selectedVisual])
 
   // The format pane follows the chart selection; deselecting closes it.
   useEffect(() => {
@@ -2887,6 +2911,8 @@ export function App({
     const yearfracDisposable = installYearfracFix(runtime)
     // ACCRINT counts the real days for actual/actual.
     const accrintDisposable = installAccrintFix(runtime)
+    // ODDFPRICE and the like count every coupon period until the first coupon.
+    const oddPeriodDisposable = installOddPeriodFix(runtime)
     // =MAX(A1,) is at least 0, because the empty argument is 0.
     const emptyMaxArgumentDisposable = installEmptyMaxArgumentFix(runtime)
     // LOOKUP over a 2-D lookup_vector still answers from result_vector, the
@@ -2894,12 +2920,16 @@ export function App({
     const lookupVectorDisposable = installLookupArrayVectorFix(runtime)
     // =VLOOKUP(A1,T,2,) is an exact search, because the empty argument is FALSE.
     const emptyArgumentDisposable = installEmptyArgumentFix(runtime)
+    // COUNTA counts a formula that returns "", because an empty text isn't an empty cell.
+    const emptyTextDisposable = installEmptyTextFix()
     // MINIFS/MAXIFS over zero matching cells return 0, not blank.
     const ifsEmptySetDisposable = installIfsEmptySetFix(runtime)
     // Running totals (=SUM(B$2:B2), filled down) read each cell once.
     const runningTotalsDisposable = installRunningTotals(runtime)
     // TODAY is the local date, and EDATE stays within the month.
     const dateFunctionsDisposable = installDateFunctions(runtime)
+    // PRICE and YIELD use the coupon dates of COUPPCD.
+    const bondDisposable = installBondFix(runtime)
     // The coupons of a bond that matures on 29 February aren't on 1 March.
     const couponDisposable = installCouponFix(runtime)
     // OFFSET(A1,0,0,2.5,1) has two rows.
@@ -4420,6 +4450,10 @@ export function App({
           insert: (file, anchor) => handleInsertPictureFile(visualContext(), file, anchor),
         })
       : () => undefined
+    const disposeEnginePicturePaste = installEnginePicturePaste(
+      runtime.univer.__getInjector().get(ISheetClipboardService) as unknown as EngineFilePaste,
+      (file) => handleInsertPictureFile(visualContext(), file),
+    )
     // Double-click on a cell picture opens the viewer instead of the editor.
     const openCellImagePreview = (row: number, column: number): boolean => {
       const state = lazyWorkbookRef.current
@@ -4704,12 +4738,15 @@ export function App({
       dbFunctionDisposable.dispose()
       yearfracDisposable.dispose()
       accrintDisposable.dispose()
+      oddPeriodDisposable.dispose()
       emptyMaxArgumentDisposable.dispose()
       lookupVectorDisposable.dispose()
       ifsEmptySetDisposable.dispose()
       runningTotalsDisposable.dispose()
       emptyArgumentDisposable.dispose()
+      emptyTextDisposable.dispose()
       dateFunctionsDisposable.dispose()
+      bondDisposable.dispose()
       couponDisposable.dispose()
       offsetDisposable.dispose()
       failedFormulaDisposable.dispose()
@@ -4782,6 +4819,7 @@ export function App({
       if (contentTimer) clearTimeout(contentTimer)
       contentDisposable.dispose()
       disposePictureTransfer()
+      disposeEnginePicturePaste()
       disposeCellImagePreview()
       cellImageEditGuard.dispose()
       setCellPictureProbe(null)
@@ -6044,6 +6082,7 @@ export function App({
     runtime: UniverRuntime,
     state: LazyWorkbookState,
     sheetId: string,
+    onClosureActive?: () => void,
   ): void {
     const current = () =>
       lazyWorkbookRef.current === state &&
@@ -6055,7 +6094,9 @@ export function App({
       if (formulaClosureStatus(state, sheetId) === 'unavailable') {
         queueFormulaRecalc(runtime, lazyWorkbookRef, setMessage)
       } else {
-        void activateFormulaClosure(runtime, lazyWorkbookRef, setMessage)
+        void activateFormulaClosure(runtime, lazyWorkbookRef, setMessage).then(() => {
+          if (current() && formulaClosureStatus(state, sheetId) === 'active') onClosureActive?.()
+        })
       }
     }, 1500)
   }
@@ -6085,23 +6126,6 @@ export function App({
       selected.fullCalcOnLoad === true &&
       !recalcOverBudgetAtOpen(selected.fileBytes, cellCounts.gridCells)
     let initialViewportReady = false
-    function scheduleProgressiveFullLoad(): void {
-      if (
-        !initialViewportReady ||
-        !progressiveFullLoadMode(state.file.sheets, state.file.fullCalcOnLoad === true)
-      )
-        return
-      const load = (): void => {
-        const runtime = univerRef.current
-        if (!runtime || lazyWorkbookRef.current !== state || state.flags.preloadComplete) return
-        if (isCellEditing()) {
-          setTimeout(load, AUTO_FULL_LOAD_DELAY_MS)
-          return
-        }
-        void startProgressiveFullLoad(runtime, lazyWorkbookRef, state, setMessage)
-      }
-      setTimeout(load, AUTO_FULL_LOAD_DELAY_MS)
-    }
     setWorkbookFile(selected)
     aiAskDraftRef.current = ''
     // Calculation mode is workbook state: the next file starts automatic,
@@ -6186,7 +6210,7 @@ export function App({
                   ? { ...file, sheets: state.file.sheets }
                   : file,
               )
-              scheduleProgressiveFullLoad()
+              if (initialViewportReady) scheduleProgressiveFullLoad()
               const runtime = univerRef.current
               if (initialViewportReady && recalcFitsBudget && runtime) {
                 queueFormulaRecalc(runtime, lazyWorkbookRef, setMessage)
@@ -6232,6 +6256,13 @@ export function App({
         lastRunAt: 0,
       },
     }
+    const scheduleProgressiveFullLoad = createProgressiveLoadScheduler(
+      univerRef,
+      lazyWorkbookRef,
+      state,
+      setMessage,
+      isCellEditing,
+    )
     // Column outline levels arrive with the sheet metadata; seed them now.
     for (const sheet of selected.sheets) {
       for (const columnWidth of sheet.columnWidths) {
@@ -6377,7 +6408,14 @@ export function App({
     previewLock.current = null
     setProgressivePreview(null)
     installingFileSkeleton.current = progressive
+    // A save's reopen carries the view as it is now, not as it was when the
+    // save began. A workbook still being indexed opens at its start: the rows
+    // it was left at may not be readable yet.
     const carriedView = viewRestoreRef.current
+      ? (captureWorkbookView(univerRef.current) ?? viewRestoreRef.current)
+      : progressive
+        ? null
+        : workbookViewFromFile(selected)
     viewRestoreRef.current = null
     try {
       loadWorkbookSkeleton(univerRef.current, selected, carriedView)
@@ -6475,8 +6513,8 @@ export function App({
           shapeEditRef,
         )
         // A post-save reinstall is already on the sheet and selection the
-        // reader had; anything else (fresh opens) starts at the active sheet's
-        // origin.
+        // reader had, and a file that kept its place opens there; anything
+        // else starts at the active sheet's origin.
         const restored = carriedView?.sheets.get(worksheet.getSheetId())
         try {
           if (restored) {
@@ -6497,6 +6535,23 @@ export function App({
           // QuantityCheckError. The fresh view is already at the origin, so
           // skipping the reset is harmless.
         }
+        if (carriedView) {
+          scrollsBeforeRendered(runtime, () => {
+            if (lazyWorkbookRef.current !== state) return
+            installScrollStates(runtime, workbook.getId(), carriedView, (sheetId) => {
+              const sheet = workbook.getSheetBySheetId(sheetId)
+              return sheet ? { rows: sheet.getMaxRows(), columns: sheet.getMaxColumns() } : null
+            })
+            const shown = workbook.getActiveSheet()
+            const leftAt = shown && carriedView.sheets.get(shown.getSheetId())
+            if (!shown || !leftAt) return
+            try {
+              shown.scrollToCell(leftAt.anchor.row, leftAt.anchor.column)
+            } catch {
+              // the sheet stays at its origin
+            }
+          })
+        }
         // getVisibleRange lags the jump by a frame (same as name-box goto) —
         // anchor the first stream at the restored cell, not the stale origin.
         const initialRange = loadVisibleRange(
@@ -6512,7 +6567,12 @@ export function App({
           if (progressive) {
             initialViewportReady = true
             scheduleProgressiveFullLoad()
-            loadProgressiveSheetIndexes(runtime, state, worksheet.getSheetId())
+            loadProgressiveSheetIndexes(
+              runtime,
+              state,
+              worksheet.getSheetId(),
+              scheduleProgressiveFullLoad,
+            )
           }
         }
         void initialRange.then(afterViewport, (error: unknown) => {
@@ -6758,8 +6818,12 @@ export function App({
 
   // Reinstalling the grid after Ctrl+S can commit half of the next cell
   // while the reader is still typing. Keep it live for plain cell saves.
+  // A write the file or its folder refuses goes on to Save As; only this, the
+  // user's own Save, does: autosave, close and tool saves just report.
   function saveFromGrid(): void {
-    void handleSave('save', false, undefined, undefined, 'keep')
+    void handleSave('save', false, undefined, undefined, 'keep').then((saved) => {
+      if (!saved.ok && saved.error && isWriteRefused(saved.error)) void handleSave('save-as')
+    })
   }
 
   menuActionRef.current = (action) => {
@@ -7080,6 +7144,18 @@ export function App({
       : ((adapterRef.current.findVisual(visualDialog.visualId) as WorkbookVisualObject | null) ??
           null)
   })()
+  const picturePaneTarget =
+    picturePaneId !== null && lazyWorkbookRef.current
+      ? liveVisual(lazyWorkbookRef.current, picturePaneId)
+      : null
+  const applySizeResult = (visual: WorkbookVisualObject, result: SizeDialogResult): void => {
+    const state = lazyWorkbookRef.current
+    const runtime = univerRef.current
+    const { size, editAs } = result
+    const edit = size && state && runtime ? frameChangeEdit(state, runtime, visual, size) : null
+    if (!edit && !editAs) return
+    shapeEditRef.current(visual.id, { ...edit, ...(editAs ? { editAs } : {}) })
+  }
   const chartDialogTarget = (() => {
     if (!chartDialog) return null
     const state = lazyWorkbookRef.current
@@ -7122,6 +7198,29 @@ export function App({
       )
   })
 
+  // one format pane at a time, in its own column beside the grid
+  const formatPane =
+    picturePaneTarget && lazyWorkbookRef.current ? (
+      <PictureFormatPane
+        key={picturePaneTarget.id}
+        visual={picturePaneTarget}
+        frame={visualFrameInfo(lazyWorkbookRef.current, picturePaneTarget.id)}
+        disabled={selectedVisual?.id !== picturePaneTarget.id}
+        onSize={(result) => applySizeResult(picturePaneTarget, result)}
+        onEdit={(changes) => shapeEditRef.current(picturePaneTarget.id, changes)}
+        onClose={() => setPicturePaneId(null)}
+      />
+    ) : chartDialog && chartDialogTarget && chartDialog.kind === 'format' ? (
+      <ChartFormatPane
+        chart={chartDialogTarget.chart}
+        element={
+          chartElement?.visualId === chartDialogTarget.visualId ? chartElement.element : null
+        }
+        onEdit={(edit) => chartEditRef.current(chartDialog.editKey, edit)}
+        onClose={() => setChartDialog(null)}
+      />
+    ) : null
+
   const aiScopeChip = resolveScopeChip(aiRunScope, aiScope, aiScopeDismissed)
 
   return (
@@ -7151,19 +7250,8 @@ export function App({
               : null
           }
           onApply={(changes) => {
-            const state = lazyWorkbookRef.current
-            const runtime = univerRef.current
             if (visualDialog.kind === 'size') {
-              const { size, editAs } = changes as SizeDialogResult
-              const edit =
-                size && state && runtime
-                  ? frameChangeEdit(state, runtime, visualDialogTarget, size)
-                  : null
-              if (!edit && !editAs) return
-              shapeEditRef.current(visualDialogTarget.id, {
-                ...edit,
-                ...(editAs ? { editAs } : {}),
-              })
+              applySizeResult(visualDialogTarget, changes as SizeDialogResult)
               return
             }
             shapeEditRef.current(visualDialogTarget.id, changes as ShapeEditChanges)
@@ -7186,16 +7274,6 @@ export function App({
           onClose={() => setViewImage(null)}
         />
       )}
-      {chartDialog && chartDialogTarget && chartDialog.kind === 'format' && (
-        <ChartFormatPane
-          chart={chartDialogTarget.chart}
-          element={
-            chartElement?.visualId === chartDialogTarget.visualId ? chartElement.element : null
-          }
-          onEdit={(edit) => chartEditRef.current(chartDialog.editKey, edit)}
-          onClose={() => setChartDialog(null)}
-        />
-      )}
       {chartDialog && chartDialogTarget && chartDialog.kind === 'select-data' && (
         <SelectDataDialog
           chart={chartDialogTarget.chart}
@@ -7206,6 +7284,7 @@ export function App({
         />
       )}
       <ExcelShell
+        sidePane={formatPane}
         openingWorkbook={openingWorkbook}
         prompt={prompt}
         preview={preview}

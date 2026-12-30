@@ -1,9 +1,16 @@
 import { CLI_SUBSCRIPTION_PROVIDER_METAS } from './cli-subscriptions/meta'
 import { normalizeCustomProfile } from './custom-profile'
 import { resolveCustomEndpoints } from './custom-endpoints'
-import { defaultAiMediaSettings, resolveAiMediaSettings } from './media'
+import { defaultAiMediaSettings, getMediaProviderMeta, resolveAiMediaSettings } from './media'
 import { defaultAiSearchSettings, resolveAiSearchSettings } from './search-settings'
-import type { AiProviderId, AiProviderMeta, AiSettings, LegacyAiSettings } from './types'
+import type {
+  AiMediaProviderId,
+  AiMediaSettings,
+  AiProviderId,
+  AiProviderMeta,
+  AiSettings,
+  LegacyAiSettings,
+} from './types'
 
 /**
  * Genspark server-side LLM proxy endpoints. All three protocols share the
@@ -786,6 +793,23 @@ function migrateRetiredModels(providers: AiSettings['providers']): AiSettings['p
   return migrated
 }
 
+/** the same remap for media analysis; an overridden base URL may still serve the old id */
+function migrateRetiredAnalysisModels(media: AiMediaSettings): AiMediaSettings {
+  const providers = { ...media.providers }
+  for (const [id, replacements] of Object.entries(RETIRED_MODELS)) {
+    const mediaId = id as AiMediaProviderId
+    const config = providers[mediaId]
+    const replacement = config && !config.baseUrl && replacements[config.analysisModel]
+    const meta = getMediaProviderMeta(mediaId)
+    if (!replacement || !meta) continue
+    const analysisModel = meta.analysisModels.includes(replacement)
+      ? replacement
+      : meta.defaultAnalysisModel
+    providers[mediaId] = { ...config, analysisModel }
+  }
+  return { ...media, providers }
+}
+
 /**
  * Merge on-disk settings over freshly computed defaults, migrating the
  * pre-provider shape (a single OpenAI-compatible endpoint) into the
@@ -815,7 +839,7 @@ export function resolveAiSettings(stored: unknown, defaults: AiSettings): AiSett
       trimConfigs(mergeProviderConfigs(defaults.providers, storedProviders)),
     ),
     gskToolsEnabled: settings.gskToolsEnabled ?? defaults.gskToolsEnabled ?? true,
-    media: resolveAiMediaSettings(settings.media ?? defaults.media),
+    media: migrateRetiredAnalysisModels(resolveAiMediaSettings(settings.media ?? defaults.media)),
     search: resolveAiSearchSettings(settings.search ?? defaults.search),
     // clamped on read: a hand-edited settings file with an absurd cap must not be
     // forwarded to the endpoint verbatim

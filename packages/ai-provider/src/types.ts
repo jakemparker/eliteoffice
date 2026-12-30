@@ -273,7 +273,10 @@ export interface AiMediaSettings {
   provider?: AiMediaProviderId | undefined
 }
 
-/** web/image search backends; Parallel and Keenable take a user key or run free and keyless */
+/**
+ * web/image search backends; Parallel and Keenable take a user key or run free and keyless;
+ * gensearch is a self-hosted Gen Search index reached at a user-given base URL
+ */
 export type AiSearchProviderId =
   | 'genspark'
   | 'serper'
@@ -284,6 +287,7 @@ export type AiSearchProviderId =
   | 'exa'
   | 'firecrawl'
   | 'keenable'
+  | 'gensearch'
 
 export interface AiSearchProviderMeta {
   id: AiSearchProviderId
@@ -295,7 +299,13 @@ export interface AiSearchProviderMeta {
 
 export interface AiSearchSettings {
   provider: AiSearchProviderId
-  providers: Record<Exclude<AiSearchProviderId, 'genspark'>, { apiKey: string }>
+  providers: Record<Exclude<AiSearchProviderId, 'genspark'>, AiSearchProviderConfig>
+}
+
+export interface AiSearchProviderConfig {
+  apiKey: string
+  /** gensearch only: where the index answers (e.g. http://192.168.1.20:8199) */
+  baseUrl?: string
 }
 
 export interface AiSettings {

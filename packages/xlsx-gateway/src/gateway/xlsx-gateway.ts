@@ -120,7 +120,14 @@ import {
   type DefinedNamesState,
 } from './xlsx-defined-names'
 import { applyDvRules, type DvCellArea, type DvWireRule } from './xlsx-dv'
-import { applyPageSetupState, applyPrintAreas, type SheetPageSetupState } from './xlsx-page-setup'
+import {
+  applyActiveTab,
+  applyOpenTabFlag,
+  applyPageSetupState,
+  applyPrintAreas,
+  isViewPositionOnly,
+  type SheetPageSetupState,
+} from './xlsx-page-setup'
 import {
   applyProtectedRanges,
   applySheetProtection,
@@ -164,10 +171,12 @@ import {
   materializeSharedFormulaGroups,
   type SharedFormulaCell,
   shiftChartReferences,
+  shiftCommentReferences,
   shiftCrossSheetFormulas,
   shiftDefinedNames,
   shiftDrawingAnchors,
   shiftTablePart,
+  shiftVmlNoteShapes,
   shiftVmlObjectAnchors,
   StructuralShiftError,
   type TableColumnInsertion,
@@ -1280,9 +1289,20 @@ export async function planCellEditsToXlsx(
     ...dvStates.map((state) => state.sheetName),
     ...sheetProtections.map((state) => state.sheetName),
     ...tabColorStates.map((state) => state.sheetName),
-    ...pageSetupStates.map((state) => state.sheetName),
     ...protectedRangeStates.map((state) => state.sheetName),
   ])
+  // Sheets this save touches only to say where they were left: one of them
+  // may be a chart sheet, which has no cells.
+  const viewOnlySheets = new Set(
+    pageSetupStates
+      .map((state) => state.sheetName)
+      .filter(
+        (name) =>
+          !sheetNames.has(name) &&
+          pageSetupStates.every((state) => state.sheetName !== name || isViewPositionOnly(state)),
+      ),
+  )
+  for (const state of pageSetupStates) sheetNames.add(state.sheetName)
   const worksheetXmls = new Map<string, string>()
   const worksheetPaths = new Map<string, string>()
   for (const sheetName of sheetNames) {
@@ -1292,6 +1312,17 @@ export async function planCellEditsToXlsx(
     const worksheetXml = await pkg.readText(worksheetPath)
     // Every later anchor lookup would report a bare "no sheetData"; name the
     // part and what was read so an empty or truncated extraction is visible.
+    if (!worksheetXml.includes('<sheetData') && viewOnlySheets.has(sheetName)) {
+      const flag = pageSetupStates.find((state) => state.sheetName === sheetName)?.tabSelected
+      const flagged = applyOpenTabFlag(worksheetXml, flag)
+      if (flagged !== worksheetXml) {
+        pkg.write(worksheetPath, flagged)
+        touchedEntries.add(worksheetPath)
+      }
+      worksheetPaths.delete(sheetName)
+      pkg.releaseSourceText(worksheetPath)
+      continue
+    }
     if (!worksheetXml.includes('<sheetData')) {
       throw new Error(
         `${worksheetPath} (sheet "${sheetName}") has no sheetData element — ` +
@@ -1915,6 +1946,10 @@ export async function planCellEditsToXlsx(
   if (printAreas.length > 0) {
     workbookXml = applyPrintAreas(workbookXml, printAreas)
   }
+  const openTab = pageSetupStates.find((state) => state.tabSelected === true)
+  if (openTab) {
+    workbookXml = applyActiveTab(workbookXml, renamedTo.get(openTab.sheetName) ?? openTab.sheetName)
+  }
 
   // New pivots run last: their worksheet rels ride the package overlay, and
   // the <pivotCaches> entry lands on the final workbook XML string.
@@ -2476,7 +2511,7 @@ async function readTextEntry(zip: JSZip, path: string): Promise<string> {
   return entry.async('text')
 }
 
-/// Drawing anchors, table ranges and OLE objects' legacy VML anchors live in
+/// Drawing anchors, table ranges, comments and legacy VML anchors live in
 /// sibling parts wired through the worksheet rels; they must shift with the
 /// same structural op batch or the sheet's visuals and tables would drift.
 async function shiftAnchoredSheetParts(
@@ -2488,27 +2523,33 @@ async function shiftAnchoredSheetParts(
   tableInsertions?: Array<{ partPath: string; insertions: TableColumnInsertion[] }>,
 ): Promise<void> {
   if (!ops.some(isShiftingOp)) return
-  const parts: Array<{ relId: string; kind: 'drawing' | 'table' | 'vml' }> = []
+  const parts: Array<{ relId: string; kind: 'drawing' | 'table' | 'vml' | 'comments' }> = []
   const drawingRelId = /<drawing\b[^>]*\br:id="([^"]+)"/.exec(worksheetXml)?.[1]
   if (drawingRelId !== undefined) parts.push({ relId: drawingRelId, kind: 'drawing' })
   for (const match of worksheetXml.matchAll(/<tablePart\b[^>]*\br:id="([^"]+)"/g)) {
     if (match[1] !== undefined) parts.push({ relId: match[1], kind: 'table' })
   }
-  // The legacy VML part holds the OLE objects' fallback anchors; only needed
-  // when the sheet actually has <oleObjects> (notes-only VML stays untouched).
+  // Comments and threads are related to the sheet without an r:id in its XML.
+  const relsPath = relsPathFor(worksheetPath)
+  const relsXml = (await pkg.has(relsPath)) ? await pkg.readText(relsPath) : undefined
+  const comments = parseRelationships(relsXml ?? '').filter(
+    (rel) => !rel.external && /\/(?:comments|threadedComment)$/.test(rel.type),
+  )
+  for (const rel of comments) {
+    if (rel.id !== undefined) parts.push({ relId: rel.id, kind: 'comments' })
+  }
   const legacyRelId = /<legacyDrawing\b[^>]*\br:id="([^"]+)"/.exec(worksheetXml)?.[1]
-  if (legacyRelId !== undefined && worksheetXml.includes('<oleObjects')) {
+  const hasObjects = worksheetXml.includes('<oleObjects')
+  if (legacyRelId !== undefined && (comments.length > 0 || hasObjects)) {
     parts.push({ relId: legacyRelId, kind: 'vml' })
   }
   if (parts.length === 0) return
-  const relsPath = relsPathFor(worksheetPath)
-  if (!(await pkg.has(relsPath))) {
+  if (relsXml === undefined) {
     throw new StructuralShiftError(
       `${worksheetPath} has anchored parts but ${relsPath} is missing — ` +
         'rows/columns cannot shift here.',
     )
   }
-  const relsXml = await pkg.readText(relsPath)
   for (const { relId, kind } of parts) {
     // Two-step lookup: attribute order varies by producer (openpyxl puts
     // Target before Id), so never assume Id precedes Target.
@@ -2517,13 +2558,17 @@ async function shiftAnchoredSheetParts(
     ).exec(relsXml)?.[0]
     const target =
       relationshipXml === undefined ? undefined : /\bTarget="([^"]+)"/.exec(relationshipXml)?.[1]
+    // A listed note part that is not in the file has nothing to shift.
+    const notesOnly = kind === 'comments' || (kind === 'vml' && !hasObjects)
     if (target === undefined) {
+      if (notesOnly) continue
       throw new StructuralShiftError(
         `${worksheetPath} references ${kind} ${relId} but its relationship is missing — ` +
           'rows/columns cannot shift here.',
       )
     }
     const partPath = resolveRelTarget(worksheetPath, target)
+    if (notesOnly && !(await pkg.has(partPath))) continue
     if (!(await pkg.canPatch(partPath))) {
       throw new StructuralShiftError(
         `${partPath} is too large to rewrite — rows/columns cannot shift here.`,
@@ -2531,12 +2576,13 @@ async function shiftAnchoredSheetParts(
     }
     const xml = await pkg.readText(partPath)
     const insertions: TableColumnInsertion[] = []
-    const shifted =
-      kind === 'drawing'
-        ? shiftDrawingAnchors(xml, ops)
-        : kind === 'vml'
-          ? shiftVmlObjectAnchors(xml, ops)
-          : shiftTablePart(xml, ops, insertions)
+    let shifted: string
+    if (kind === 'drawing') shifted = shiftDrawingAnchors(xml, ops)
+    else if (kind === 'comments') shifted = shiftCommentReferences(xml, ops)
+    else if (kind === 'vml') {
+      shifted = hasObjects ? shiftVmlObjectAnchors(xml, ops) : xml
+      if (comments.length > 0) shifted = shiftVmlNoteShapes(shifted, ops)
+    } else shifted = shiftTablePart(xml, ops, insertions)
     if (insertions.length > 0) tableInsertions?.push({ partPath, insertions })
     if (shifted === xml) continue
     pkg.write(partPath, shifted)

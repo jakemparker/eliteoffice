@@ -1443,6 +1443,7 @@ function parseWorkbookFile(input: unknown): WorkbookFile {
       sheet.zoomScale <= 400
         ? { zoomScale: sheet.zoomScale }
         : {}),
+      ...parseViewPosition(sheet.viewPosition),
       ...(isOutlineLevel(sheet.outlineLevelRow) ? { outlineLevelRow: sheet.outlineLevelRow } : {}),
       ...(isOutlineLevel(sheet.outlineLevelCol) ? { outlineLevelCol: sheet.outlineLevelCol } : {}),
       ...(sheet.outlineSummaryBelow === false ? { outlineSummaryBelow: false as const } : {}),
@@ -3519,6 +3520,20 @@ function isPageMarginsSetting(input: unknown): boolean {
   )
 }
 
+function parseViewPosition(input: unknown): {
+  viewPosition?: { topLeftCell?: string; activeCell?: string; sqref?: string; tabSelected?: true }
+} {
+  if (!isRecord(input)) return {}
+  const { topLeftCell, activeCell, sqref } = input
+  const viewPosition = {
+    ...(isBoundedString(topLeftCell, 16) ? { topLeftCell } : {}),
+    ...(isBoundedString(activeCell, 16) ? { activeCell } : {}),
+    ...(isBoundedString(sqref, 2_000) ? { sqref } : {}),
+    ...(input.tabSelected === true ? { tabSelected: true as const } : {}),
+  }
+  return Object.keys(viewPosition).length > 0 ? { viewPosition } : {}
+}
+
 function isPageSetupState(input: unknown): boolean {
   if (!isRecord(input) || typeof input.sheetId !== 'string' || input.sheetId.length === 0) {
     return false
@@ -3544,6 +3559,7 @@ function isPageSetupState(input: unknown): boolean {
     'showHeadings',
     'rightToLeft',
     'fitToPage',
+    'tabSelected',
   ]) {
     if (input[key] !== undefined && typeof input[key] !== 'boolean') return false
   }
@@ -3559,6 +3575,15 @@ function isPageSetupState(input: unknown): boolean {
     input.printTitles !== undefined &&
     input.printTitles !== null &&
     (typeof input.printTitles !== 'string' || !/^\d{1,7}:\d{1,7}$/.test(input.printTitles))
+  )
+    return false
+  if (input.topLeftCell !== undefined && typeof input.topLeftCell !== 'string') return false
+  if (
+    input.selection !== undefined &&
+    (!isRecord(input.selection) ||
+      typeof input.selection.activeCell !== 'string' ||
+      typeof input.selection.sqref !== 'string' ||
+      input.selection.sqref.length > 2_000)
   )
     return false
   for (const [key, max] of [

@@ -54,6 +54,7 @@ import menuMdIcon1x from './assets/menu-md.png?asset'
 import menuMdIcon2x from './assets/menu-md@2x.png?asset'
 import {
   configureWhiteboard,
+  exportWhiteboardPdfHeadless,
   registerWhiteboardIpc,
   requestWhiteboardSave,
   whiteboardFileRenamed,
@@ -64,6 +65,7 @@ import {
 } from '../../../whiteboard/src/main/whiteboard-main'
 import type { BoardPicture } from '../../../whiteboard/src/main/board-picture'
 import { LEGACY_VISIO_RE, VISIO_EXTENSIONS } from '../../../whiteboard/src/shared/visio'
+import { MIND_MAP_EXTENSIONS } from '../../../whiteboard/src/shared/mind-map'
 import { OPENABLE_EXTENSIONS, OPENABLE_FAMILIES } from '@genoffice/electron-utils/openable-files'
 import { insertPictureInTab } from '../../../slides/src/main/external-picture'
 import { insertIntoLatestTab, type InsertHost } from './whiteboard-insert'
@@ -107,6 +109,7 @@ import {
   checkUpdatesMenuItem,
   setSettingsInvoker,
   setUpdateCheckInvoker,
+  setUsageReporter,
   settingsMenuItem,
   installRendererProtocol,
   AUTHOR_NAME_KEY,
@@ -320,6 +323,7 @@ import {
   sendPdfPrintRequest,
   setPdfRenamedHook,
   setPdfRedactionSavedHook,
+  setPdfSaveAsRequestedHook,
   setPdfSaveAsInFlight,
 } from '../../../pdf/src/main/pdf-main'
 import { PDF_CHANNELS } from '../../../pdf/src/shared/ipc'
@@ -1096,6 +1100,7 @@ const tMain = createI18n({
     filterHtml: 'HTML 文档',
     filterWhiteboard: '白板文档',
     filterVisio: 'Visio 绘图',
+    filterMindMap: '思维导图',
     filterPdf: 'PDF 文档',
     errBadArgs: '参数无效',
     errBadName: '文件名不合法',
@@ -1231,6 +1236,7 @@ const tMain = createI18n({
     filterHtml: 'HTML Documents',
     filterWhiteboard: 'Whiteboard Documents',
     filterVisio: 'Visio Drawings',
+    filterMindMap: 'Mind Maps',
     filterPdf: 'PDF Documents',
     errBadArgs: 'Invalid arguments',
     errBadName: 'Invalid file name',
@@ -1376,6 +1382,7 @@ const tMain = createI18n({
     filterHtml: 'Tài liệu HTML',
     filterWhiteboard: 'Tài liệu bảng trắng',
     filterVisio: 'Bản vẽ Visio',
+    filterMindMap: 'Sơ đồ tư duy',
     filterPdf: 'Tài liệu PDF',
     errBadArgs: 'Đối số không hợp lệ',
     errBadName: 'Tên tệp không hợp lệ',
@@ -1521,6 +1528,7 @@ const tMain = createI18n({
     filterHtml: 'HTML Belgeleri',
     filterWhiteboard: 'Beyaz Tahta Belgeleri',
     filterVisio: 'Visio Çizimleri',
+    filterMindMap: 'Zihin Haritaları',
     filterPdf: 'PDF Belgeleri',
     errBadArgs: 'Geçersiz bağımsız değişkenler',
     errBadName: 'Geçersiz dosya adı',
@@ -1665,6 +1673,7 @@ const tMain = createI18n({
     filterHtml: 'HTML-dokumentumok',
     filterWhiteboard: 'Rajztábla-dokumentumok',
     filterVisio: 'Visio-rajzok',
+    filterMindMap: 'Gondolattérképek',
     filterPdf: 'PDF-dokumentumok',
     errBadArgs: 'Érvénytelen argumentumok',
     errBadName: 'Érvénytelen fájlnév',
@@ -1810,6 +1819,7 @@ const tMain = createI18n({
     filterHtml: 'HTML ドキュメント',
     filterWhiteboard: 'ホワイトボード ドキュメント',
     filterVisio: 'Visio 図面',
+    filterMindMap: 'マインドマップ',
     filterPdf: 'PDF ドキュメント',
     errBadArgs: '引数が無効です',
     errBadName: 'ファイル名が無効です',
@@ -1955,6 +1965,7 @@ const tMain = createI18n({
     filterHtml: 'HTML 문서',
     filterWhiteboard: '화이트보드 문서',
     filterVisio: 'Visio 드로잉',
+    filterMindMap: '마인드맵',
     filterPdf: 'PDF 문서',
     errBadArgs: '잘못된 인수입니다',
     errBadName: '파일 이름이 잘못되었습니다',
@@ -2099,6 +2110,7 @@ const tMain = createI18n({
     filterHtml: 'Documents HTML',
     filterWhiteboard: 'Documents de tableau blanc',
     filterVisio: 'Dessins Visio',
+    filterMindMap: 'Cartes mentales',
     filterPdf: 'Documents PDF',
     errBadArgs: 'Arguments non valides',
     errBadName: 'Nom de fichier non valide',
@@ -2245,6 +2257,7 @@ const tMain = createI18n({
     filterHtml: 'HTML-Dokumente',
     filterWhiteboard: 'Whiteboard-Dokumente',
     filterVisio: 'Visio-Zeichnungen',
+    filterMindMap: 'Mindmaps',
     filterPdf: 'PDF-Dokumente',
     errBadArgs: 'Ungültige Argumente',
     errBadName: 'Ungültiger Dateiname',
@@ -2392,6 +2405,7 @@ const tMain = createI18n({
     filterHtml: 'Documentos HTML',
     filterWhiteboard: 'Documentos de pizarra',
     filterVisio: 'Dibujos de Visio',
+    filterMindMap: 'Mapas mentales',
     filterPdf: 'Documentos PDF',
     errBadArgs: 'Argumentos no válidos',
     errBadName: 'Nombre de archivo no válido',
@@ -2538,6 +2552,7 @@ const tMain = createI18n({
     filterHtml: 'เอกสาร HTML',
     filterWhiteboard: 'เอกสารไวท์บอร์ด',
     filterVisio: 'ภาพวาด Visio',
+    filterMindMap: 'แผนผังความคิด',
     filterPdf: 'เอกสาร PDF',
     errBadArgs: 'อาร์กิวเมนต์ไม่ถูกต้อง',
     errBadName: 'ชื่อไฟล์ไม่ถูกต้อง',
@@ -2680,6 +2695,7 @@ const tMain = createI18n({
     filterHtml: 'Dokumen HTML',
     filterWhiteboard: 'Dokumen papan tulis',
     filterVisio: 'Gambar Visio',
+    filterMindMap: 'Peta Pikiran',
     filterPdf: 'Dokumen PDF',
     errBadArgs: 'Argumen tidak valid',
     errBadName: 'Nama file tidak valid',
@@ -2826,6 +2842,7 @@ const tMain = createI18n({
     filterHtml: 'Документы HTML',
     filterWhiteboard: 'Документы доски',
     filterVisio: 'Документы Visio',
+    filterMindMap: 'Интеллект-карты',
     filterPdf: 'Документы PDF',
     errBadArgs: 'Недопустимые аргументы',
     errBadName: 'Недопустимое имя файла',
@@ -2972,6 +2989,7 @@ const tMain = createI18n({
     filterHtml: 'مستندات HTML',
     filterWhiteboard: 'مستندات اللوحة البيضاء',
     filterVisio: 'رسومات Visio',
+    filterMindMap: 'خرائط ذهنية',
     filterPdf: 'مستندات PDF',
     errBadArgs: 'وسيطات غير صالحة',
     errBadName: 'اسم ملف غير صالح',
@@ -3114,6 +3132,7 @@ const tMain = createI18n({
     filterHtml: 'Documentos HTML',
     filterWhiteboard: 'Documentos de quadro branco',
     filterVisio: 'Desenhos do Visio',
+    filterMindMap: 'Mapas mentais',
     filterPdf: 'Documentos PDF',
     errBadArgs: 'Argumentos inválidos',
     errBadName: 'Nome de arquivo inválido',
@@ -3260,6 +3279,7 @@ const tMain = createI18n({
     filterHtml: 'Documenti HTML',
     filterWhiteboard: 'Documenti lavagna',
     filterVisio: 'Disegni di Visio',
+    filterMindMap: 'Mappe mentali',
     filterPdf: 'Documenti PDF',
     errBadArgs: 'Argomenti non validi',
     errBadName: 'Nome file non valido',
@@ -3406,6 +3426,7 @@ const tMain = createI18n({
     filterHtml: 'Dokumenty HTML',
     filterWhiteboard: 'Dokumenty tablicy',
     filterVisio: 'Rysunki programu Visio',
+    filterMindMap: 'Mapy myśli',
     filterPdf: 'Dokumenty PDF',
     errBadArgs: 'Nieprawidłowe argumenty',
     errBadName: 'Nieprawidłowa nazwa pliku',
@@ -3552,6 +3573,7 @@ const tMain = createI18n({
     filterHtml: 'Dokumenty HTML',
     filterWhiteboard: 'Dokumenty tabule',
     filterVisio: 'Výkresy Visia',
+    filterMindMap: 'Myšlenkové mapy',
     filterPdf: 'Dokumenty PDF',
     errBadArgs: 'Neplatné argumenty',
     errBadName: 'Neplatný název souboru',
@@ -3696,6 +3718,7 @@ const tMain = createI18n({
     filterHtml: 'HTML-documenten',
     filterWhiteboard: 'Whiteboard-documenten',
     filterVisio: 'Visio-tekeningen',
+    filterMindMap: 'Mindmaps',
     filterPdf: 'PDF-documenten',
     errBadArgs: 'Ongeldige argumenten',
     errBadName: 'Ongeldige bestandsnaam',
@@ -3842,6 +3865,7 @@ const tMain = createI18n({
     filterHtml: 'Dokumen HTML',
     filterWhiteboard: 'Dokumen papan putih',
     filterVisio: 'Lukisan Visio',
+    filterMindMap: 'Peta Minda',
     filterPdf: 'Dokumen PDF',
     errBadArgs: 'Argumen tidak sah',
     errBadName: 'Nama fail tidak sah',
@@ -3987,6 +4011,7 @@ const tMain = createI18n({
     filterHtml: 'מסמכי HTML',
     filterWhiteboard: 'מסמכי לוח',
     filterVisio: 'שרטוטי Visio',
+    filterMindMap: 'מפות חשיבה',
     filterPdf: 'מסמכי PDF',
     errBadArgs: 'ארגומנטים לא חוקיים',
     errBadName: 'שם קובץ לא חוקי',
@@ -4129,6 +4154,7 @@ const tMain = createI18n({
     filterHtml: 'HTML दस्तावेज़',
     filterWhiteboard: 'व्हाइटबोर्ड दस्तावेज़',
     filterVisio: 'Visio ड्रॉइंग',
+    filterMindMap: 'माइंड मैप',
     filterPdf: 'PDF दस्तावेज़',
     errBadArgs: 'अमान्य आर्ग्युमेंट',
     errBadName: 'अमान्य फ़ाइल नाम',
@@ -4275,6 +4301,7 @@ const tMain = createI18n({
     filterHtml: 'HTML 文件',
     filterWhiteboard: '白板文件',
     filterVisio: 'Visio 繪圖',
+    filterMindMap: '心智圖',
     filterPdf: 'PDF 文件',
     errBadArgs: '參數無效',
     errBadName: '檔案名稱不合法',
@@ -4899,8 +4926,10 @@ function createShellWindow(): void {
   )
   tabManager = manager
   // A Docs renderer reports its first painted frame; reveal the new tab only
-  // then so an OS file drop never flashes a blank white WebContentsView (#3457).
-  ipcMain.on('app:tab-ready', (event) => manager.revealReadyTab(event.sender.id))
+  // then so an OS file drop never flashes a blank white WebContentsView.
+  const onTabReady = (event: Electron.IpcMainEvent) => manager.revealReadyTab(event.sender.id)
+  ipcMain.on('app:tab-ready', onTabReady)
+  win.once('closed', () => ipcMain.removeListener('app:tab-ready', onTabReady))
   const hoverCard = createTabHoverCard(win, () => tabStripHeight(currentUiScale))
   tabHoverCard = hoverCard
   win.once('closed', () => {
@@ -5077,6 +5106,12 @@ function createShellWindow(): void {
     recordRecentFile(path)
     applyPendingDir(wc.id, path)
   })
+  // The Save the reader pressed was refused by the file or its folder: the
+  // tab they are looking at goes on to Save As. A tab left since then does not.
+  setPdfSaveAsRequestedHook((wc) => {
+    const tab = activePdfTarget()
+    if (tab?.webContents === wc) void savePdfAs(tab)
+  })
   // pdf content-derived auto-rename: the file moved on disk, follow it everywhere
   setPdfRenamedHook((wc, oldPath, newPath) => {
     manager.setTabFileFor(wc.id, newPath)
@@ -5248,7 +5283,7 @@ function routeDocumentPath(
   placement?: DocsDropPlacement,
   /** add the tab without showing it; an already open one stays where it is (genoffice#2990) */
   background = false,
-  /** defer revealing a new Docs view until its renderer paints (OS drops, #3457) */
+  /** defer revealing a new Docs view until its renderer paints (OS drops) */
   deferReveal = false,
 ): boolean {
   if (!existsSync(filePath)) return false
@@ -6017,6 +6052,7 @@ function registerHomeIpc(): void {
         { name: tm('filterHtml'), extensions: [...OPENABLE_FAMILIES.html] },
         { name: tm('filterWhiteboard'), extensions: ['board', 'whiteboard'] },
         { name: tm('filterVisio'), extensions: [...VISIO_EXTENSIONS] },
+        { name: tm('filterMindMap'), extensions: [...MIND_MAP_EXTENSIONS] },
       ],
       properties: ['openFile', 'multiSelections'],
     })
@@ -8086,14 +8122,14 @@ function installBackToHomeItems(): void {
  *  ⌘, lands on it from anywhere in the suite. The window comes back first if
  *  it was hidden or minimized, and asking again re-opens the same panel —
  *  the renderer keeps one. */
-function openSettingsView(): void {
+function openSettingsView(section: 'general' | 'voice' = 'general'): void {
   const win = shellWindow ?? BrowserWindow.getFocusedWindow()
   if (!win || win.isDestroyed()) return
   if (win.isMinimized()) win.restore()
   win.show()
   win.focus()
   tabManager?.openHomeTab()
-  win.webContents.send(HOME_CHANNELS.openSettings, { section: 'general' })
+  win.webContents.send(HOME_CHANNELS.openSettings, { section })
 }
 
 function installDockMenu(): void {
@@ -8259,6 +8295,7 @@ const headlessExporters: HeadlessExporters = {
   slides: (input, outPath) => exportSlidesPdfHeadless(input, outPath),
   markdown: (input, outPath) => exportMarkdownPdfHeadless(input, outPath),
   html: exportHtmlHeadless,
+  whiteboard: (input, outPath) => exportWhiteboardPdfHeadless(input, outPath),
 }
 
 /**
@@ -8592,6 +8629,7 @@ app.whenReady().then(async () => {
         : join(APPS_ROOT, '..', 'packages', 'cli', 'dist', 'genoffice.cjs'),
     },
     parentWindow: () => shellWindow,
+    openSettings: () => openSettingsView('voice'),
     tabContents: (id) => tabManager?.webContentsForTab(id),
     activeTab: () => {
       const tab = tabManager?.list().find((entry) => entry.active)
@@ -8629,7 +8667,8 @@ app.whenReady().then(async () => {
   installDockMenu()
   setUpdateCheckInvoker(() => void checkForUpdatesNow())
   // every app's Settings entry (⌘, / Ctrl+,) lands on the shell's Settings view
-  setSettingsInvoker(() => openSettingsView())
+  setSettingsInvoker((section) => openSettingsView(section))
+  setUsageReporter((name) => analytics.track(name))
   initAutoUpdater(
     () => shellWindow,
     currentUpdateChannel(),

@@ -93,6 +93,11 @@ export function lineLeadPx(el: HTMLElement): number {
     const effect = parseFloat(el.style.getPropertyValue('--doc-pic-effect-b')) || 0
     return Math.max(0, (parseFloat(cs.paddingBottom) || 0) - effect)
   }
+  // a picture alone in its paragraph: the same extra, stated apart from a border's padding
+  if (el.classList.contains('doc-p-pic-one')) {
+    const factor = parseFloat(cs.getPropertyValue('--doc-line-factor')) || 1.2
+    return (mult - 1) * factor * (parseFloat(cs.fontSize) || 0)
+  }
   const lh = parseFloat(cs.lineHeight)
   if (!Number.isFinite(lh) || lh <= 0) return 0
   return lh * (1 - 1 / mult)
@@ -472,12 +477,16 @@ export function measureBlocks(
       if (raw <= lastZeroTop + ZERO_SLOT_PX) nudge = lastZeroTop + ZERO_SLOT_PX - raw
       lastZeroTop = raw + nudge
     }
-    if (el.classList.contains('doc-protected-floating') || el.classList.contains('doc-img-float')) {
+    if (
+      el.classList.contains('doc-protected-floating') ||
+      el.classList.contains('doc-img-float') ||
+      el.classList.contains('doc-frame-anchor')
+    ) {
       const anchorTop = (rect.top - origin - gapAccum) / zoomFactor + nudge
       const pinned = el.classList.contains('doc-protected-pagepinned')
       for (const box of Array.from(
         el.querySelectorAll(
-          ':scope > .doc-textbox, :scope > .box-rotator > .doc-textbox, :scope > .doc-img-wrap',
+          ':scope > .doc-textbox, :scope > .box-rotator > .doc-textbox, :scope > .doc-img-wrap, :scope > .doc-para-frame',
         ),
       )) {
         const b = (box as HTMLElement).getBoundingClientRect()
