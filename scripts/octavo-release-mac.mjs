@@ -47,6 +47,9 @@ const SIGNING = {
 const FREE_SPACE_NEEDED = 12e9
 const GITHUB_WAIT = 100 * 60_000
 
+// rustup installs here, and not every terminal has it on its PATH
+process.env.PATH = `${process.env.PATH}:${join(process.env.CARGO_HOME ?? join(homedir(), '.cargo'), 'bin')}`
+
 /** A problem to tell the user about as it stands, without a stack trace. */
 class Stop extends Error {}
 
