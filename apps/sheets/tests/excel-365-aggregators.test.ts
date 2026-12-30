@@ -159,12 +159,52 @@ describe('GROUPBY and PIVOTBY', () => {
     // a GROUPBY total row over two row fields: the label cells past the first
     // are blanks a reader can touch without crashing
     expect(String(await calc('=INDEX(GROUPBY(A2:B4,C2:C4,SUM),4,2)'))).toBe('')
+    // each total switch works on its own axis: row_total_depth is the Total
+    // row, col_total_depth the Total column
+    const table = '{"East";"East";"West";"West"},{"Q1";"Q2";"Q1";"Q2"},{100;50;30;20},SUM'
+    expect(
+      await spill([
+        `PIVOTBY(${table})`,
+        `PIVOTBY(${table},0,1,,1)`,
+        `PIVOTBY(${table},0,0)`,
+        `PIVOTBY(${table},0,,,0)`,
+        `PIVOTBY(${table},0,0,,0)`,
+        // with sorts: Q2 (70) before Q1 (130), West (50) before East (150)
+        `PIVOTBY(${table},0,0,2,1,2)`,
+        `PIVOTBY(${table},0,1,2,0,2)`,
+        // and a filter that leaves out the 20
+        `PIVOTBY(${table},0,0,,,,{TRUE;TRUE;TRUE;FALSE})`,
+        // two row fields: the label cell of each row field stays
+        'PIVOTBY({"a","x";"a","y"},{"Q1";"Q1"},{1;2},SUM,0,1,,0)',
+        // GROUPBY's one switch is the Total row
+        'GROUPBY({"East";"West"},{150;50},SUM,0,0)',
+        'GROUPBY({"East";"West"},{150;50},SUM,0,1)',
+        // PERCENTOF of the grand total, one switch off at a time
+        `PIVOTBY(${table.replace('SUM', 'PERCENTOF')},0,0,,,,,2)`,
+        `PIVOTBY(${table.replace('SUM', 'PERCENTOF')},0,,,0,,,2)`,
+      ]),
+    ).toEqual([
+      '|Q1|Q2|Total|East|100|50|150|West|30|20|50|Total|130|70|200',
+      '|Q1|Q2|Total|East|100|50|150|West|30|20|50|Total|130|70|200',
+      '|Q1|Q2|Total|East|100|50|150|West|30|20|50',
+      '|Q1|Q2|East|100|50|West|30|20|Total|130|70',
+      '|Q1|Q2|East|100|50|West|30|20',
+      '|Q2|Q1|Total|West|20|30|50|East|50|100|150',
+      '|Q2|Q1|West|20|30|East|50|100|Total|70|130',
+      '|Q1|Q2|Total|East|100|50|150|West|30||30',
+      '||Q1|a|x|1|a|y|2|Total||3',
+      'East|150|West|50',
+      'East|150|West|50|Total|200',
+      '|Q1|Q2|Total|East|0.5|0.25|0.75|West|0.15|0.1|0.25',
+      '|Q1|Q2|East|0.5|0.25|West|0.15|0.1|Total|0.65|0.35',
+    ])
     // sort numbers past the row fields name the values columns: -2 is the
     // largest total first, as in Excel's own examples of both functions
     const rows = 'A2:A6,C2:C6,SUM'
     const fields = 'HSTACK(B2:B6,A2:A6),C2:C6,SUM'
     const pivot = 'A2:A6,B2:B6,C2:C6,SUM'
     const noNumber = 'A2:A6,IF(C2:C6=30,"x",C2:C6),AVERAGE'
+    const someText = 'A2:A6,IF(C2:C6=30,NA(),"x"),CONCAT'
     expect(
       await spill([
         `GROUPBY(${rows},,,-2)`,
@@ -182,6 +222,11 @@ describe('GROUPBY and PIVOTBY', () => {
         // a total that is an error comes last either way
         `INDEX(GROUPBY(${noNumber},,0,-2),{1;5},1)`,
         `INDEX(GROUPBY(${noNumber},,0,2),{1;5},1)`,
+        // after text totals too
+        `INDEX(GROUPBY(${someText},,0,-2),{1;5},1)`,
+        `INDEX(GROUPBY(${someText},,0,2),{1;5},1)`,
+        // an outer total reads its rows in sheet order: X is 123, not 132
+        'GROUPBY(HSTACK({"Y";"X";"X";"X"},{"c";"a";"b";"a"}),{127;1;2;3},CONCAT,,0,3)',
         // PIVOTBY sorts each axis by its own totals
         `PIVOTBY(${pivot},0,1,-2)`,
         `INDEX(PIVOTBY(${pivot},0,1,1,1,-2),1,0)`,
@@ -199,6 +244,9 @@ describe('GROUPBY and PIVOTBY', () => {
       'Veg|Durian|5|Veg|Carrot|30|Fruit|Ambrosia|7|Fruit|Apple|10|Fruit|Banana|20',
       'Banana|Carrot',
       'Durian|Carrot',
+      'Apple|Carrot',
+      'Apple|Carrot',
+      'X|a|13|X|b|2|Y|c|127',
       '|Fruit|Veg|Total|Carrot||30|30|Banana|20||20|Apple|10||10|Ambrosia|7||7|Durian||5|5|Total|37|35|72',
       '|Fruit|Veg|Total',
       '|Veg|Fruit|Total',
@@ -237,7 +285,7 @@ describe('GROUPBY and PIVOTBY', () => {
         `PIVOTBY(${quarters},,,,,,{TRUE;FALSE;FALSE;TRUE;FALSE;FALSE})`,
         // a combination without rows stays blank
         `PIVOTBY(${gap},,,,,,,1)`,
-        // the sort goes by size also where every total is 1
+        // every column total is 100% of itself: the columns keep their order
         `INDEX(PIVOTBY(${gap},,,,,-2,,0),1,0)`,
         `INDEX(PIVOTBY(${gap},,,,,2,,0),1,0)`,
         'PIVOTBY({"a";"b"},{"Q1";"Q1"},{1;3},PERCENTOF,,,-2,,,,1)',
@@ -265,8 +313,8 @@ describe('GROUPBY and PIVOTBY', () => {
       '|Q1|Total|N|0.75|0.75|S|0.25|0.25|Total|1|1',
       '|Q1|Q2|Total|N|1||1|S|0.5|0.5|1|Total|0.75|0.25|1',
       '|Q1|Q2|Total',
-      '|Q2|Q1|Total',
-      '|Q1|Total|b|1|1|a|1|1|Total|1|1',
+      '|Q1|Q2|Total',
+      '|Q1|Total|a|1|1|b|1|1|Total|1|1',
       ...Array(5).fill('error'),
       '|Q1|Q2|Total|N|4||4|S||2|2|Total|4|2|6',
       'East|150|West|50|Total|200',

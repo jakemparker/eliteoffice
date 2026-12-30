@@ -538,6 +538,39 @@ describe('genoffice convert docx → md', () => {
     expect(out).not.toContain('Protected')
     expect(r.json().detail).toMatchObject({ skipped: { images: 0, fields: 0 } })
   })
+
+  it('writes footnotes as footnotes and reports the pictures it cannot carry', async () => {
+    const dir = tempDir()
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAADZSiLoAAAAEElEQVR4nGNgYGBgYPj//z8ABf4C/tP4tTUAAAAASUVORK5CYII=',
+      'base64',
+    )
+    writeFileSync(join(dir, 'pic.png'), png)
+    const html = join(dir, 'in.html')
+    writeFileSync(html, '<p>Rent rose in May.</p><table><tr><td>Total</td><td>9</td></tr></table>')
+    const docx = join(dir, 'in.docx')
+    expect((await run(['create', '--type', 'docx', '--from', html, '--out', docx])).code).toBe(0)
+    const ops = join(dir, 'ops.json')
+    writeFileSync(
+      ops,
+      JSON.stringify([
+        { op: 'insert_footnote', blockIndex: 0, afterText: 'rose', text: 'See [Smith], p. 3' },
+        { op: 'insert_endnote', blockIndex: 0, text: 'Census' },
+        { op: 'insert_picture', url: join(dir, 'pic.png'), afterBlockIndex: 0 },
+      ]),
+    )
+    const applied = await run(['docs', 'apply', docx, '--ops', ops, '--json'])
+    expect(applied.stderr + applied.stdout).toContain('Inserted footnote')
+    const out = join(dir, 'out.md')
+    const r = await run(['convert', docx, '--to', 'md', '--out', out, '--json'])
+    expect(r.code).toBe(0)
+    const md = readFileSync(out, 'utf-8')
+    expect(md).toContain('Rent rose[^1] in May.[^2]')
+    expect(md).toMatch(/^\[\^1\]: See \\?\[Smith\\?\], p\. 3$/m)
+    expect(md).toMatch(/^\[\^2\]: Census$/m)
+    expect(md).not.toContain('doc:')
+    expect(r.json().detail.skipped.images).toBe(1)
+  })
 })
 
 describe('docs guard rails', () => {
@@ -1090,6 +1123,24 @@ describe('genoffice docs: comments, revisions, header/footer, images, charts', (
     expect(xml.match(/Bound title/g)).toHaveLength(1)
   })
 
+  it('reads what a text box and an equation say', async () => {
+    const dir = tempDir()
+    const { buildDocx } = await import(HELPERS)
+    const path = join(dir, 'protected.docx')
+    const box =
+      '<w:p><w:r><w:pict xmlns:v="urn:schemas-microsoft-com:vml"><v:shape style="width:120pt;height:40pt">' +
+      '<v:textbox><w:txbxContent><w:p><w:r><w:t>Pay by</w:t></w:r></w:p><w:p><w:r><w:t>31 May</w:t></w:r></w:p>' +
+      '</w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>'
+    const equation =
+      '<w:p><m:oMathPara xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:oMath>' +
+      '<m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f>' +
+      '</m:oMath></m:oMathPara></w:p>'
+    writeFileSync(path, await buildDocx({ bodyXml: box + equation }))
+    const { items } = (await run(['docs', 'read', path, '--json'])).json().detail
+    expect(items[0]).toMatchObject({ type: 'protected', label: 'Text box', text: 'Pay by\n31 May' })
+    expect(items[1]).toMatchObject({ type: 'protected', text: '\\frac{a}{b}' })
+  })
+
   it("does not inherit a later section's header into earlier sections", async () => {
     const dir = tempDir()
     const path = join(dir, 'trailing-only.docx')
@@ -1456,9 +1507,31 @@ describe('genoffice docs: comments, revisions, header/footer, images, charts', (
 
     const read = await run(['docs', 'read', path, '--json'])
     const items = read.json().detail.items
-    expect(items[1]).toMatchObject({ type: 'protected', kind: 'image' })
-    expect(items[2]).toMatchObject({ type: 'protected', kind: 'chart' })
-    expect(items[3]).toMatchObject({ type: 'protected', kind: 'chart' })
+    // the picture is a character of a paragraph of its own
+    expect(items[1]).toMatchObject({ type: 'paragraph', kind: 'image' })
+    expect(items[2]).toMatchObject({
+      type: 'protected',
+      kind: 'chart',
+      // the empty point of the second series reads as null, the value edit_chart keeps
+      chart: {
+        kind: 'bar',
+        title: 'Renamed',
+        series: [{ values: [1, 2, 3] }, { values: [70, null, 110] }],
+      },
+    })
+    expect(items[2].chart.categories).toHaveLength(3)
+    expect(items[3]).toMatchObject({
+      type: 'protected',
+      kind: 'chart',
+      chart: { kind: 'pie', title: 'Share', categories: ['A', 'B'] },
+    })
+
+    // Markdown has no form for the picture: it is dropped and said so, not left as a reference
+    const md = join(dir, 'out.md')
+    const converted = await run(['convert', path, '--to', 'md', '--out', md, '--json'])
+    expect(converted.json().detail.skipped.images).toBe(1)
+    expect(converted.json().warnings[0].code).toBe('images_dropped')
+    expect(readFileSync(md, 'utf-8')).not.toContain('doc:')
 
     const missing = join(dir, 'missing.json')
     writeFileSync(missing, JSON.stringify([{ op: 'insert_image', url: 'nope.png' }]))

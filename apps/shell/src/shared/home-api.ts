@@ -566,6 +566,8 @@ export interface HomeApi {
   testAiSearchSettings(input: {
     provider: AiSearchProviderId
     apiKey: string
+    /** gensearch only */
+    baseUrl?: string
   }): Promise<{ ok: boolean; error?: string }>
 }
 
