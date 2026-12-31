@@ -16,7 +16,7 @@ The Claude Code and Antigravity bridges are adapted from
 
 ## Staying in step with GenOffice
 
-`.github/workflows/sync-upstream.yml` runs every Monday (or from the Actions tab). It merges
+`.github/workflows/sync-upstream.yml` runs every day (or from the Actions tab). It merges
 `genspark-ai/genoffice` main into a `sync/upstream-…` branch and opens a PR. If the merge conflicts it
 opens an issue (or fails the run) listing the files. Add a repository secret `SYNC_TOKEN` (a fine-grained
 token for this repo with Contents, Pull requests, Issues and Workflows read/write) so it can push
@@ -71,6 +71,26 @@ Repository secrets:
 First install on a Mac: open the dmg, drag Octavo to Applications, then right-click it and choose
 Open (macOS may instead ask you to allow it under System Settings → Privacy & Security). Updates after
 that install themselves.
+
+### When GitHub has no Mac
+
+GitHub often has no Mac free for this public repository. The run then gives up after about 15 minutes and
+publishes nothing. In that case, release from an Apple Silicon Mac that has the certificate in
+`~/.eliteoffice-signing` (`cert.p12` and `p12-password.txt`) and is signed in with `gh`:
+
+```bash
+npm run release:mac
+```
+
+It builds the newest merged commit in a temporary folder, signs it, takes the Linux packages from GitHub's
+run, checks every file and opens the app with a temporary home folder. It waits for GitHub's run to give up,
+so the two never both publish, and it asks for the version number before publishing. Files go to a draft
+first, which only becomes the latest release once GitHub has all of them intact. The build, the temporary
+keychain and an unfinished draft are removed however it ends.
+
+`npm run release:mac -- --practice` does the same without publishing. The code is
+`scripts/octavo-release-mac.mjs`; the release text and file names must stay the same as in the workflow,
+which `apps/shell/tests/octavo-release.test.ts` checks.
 
 ## Building the Mac app locally
 
